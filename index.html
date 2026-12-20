@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>麻布山林・造島大冒險</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Noto Sans TC",system-ui,sans-serif; background:linear-gradient(180deg,#bfe3f0,#e8f6ec); color:#234; }
+  header { text-align:center; padding:20px 12px 8px; }
+  h1 { margin:0; font-size:1.6rem; }
+  .sub { color:#456; margin-top:4px; }
+  #timer { font-size:2.2rem; font-weight:800; text-align:center; margin:10px 0; font-variant-numeric:tabular-nums; }
+  #timer.warn { color:#c0392b; }
+  main { max-width:720px; margin:0 auto; padding:0 14px 40px; }
+  .card { background:#fff; border-radius:16px; padding:16px; margin:14px 0; box-shadow:0 2px 10px rgba(0,0,0,.08); }
+  .teams { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  button { font:inherit; border:0; border-radius:12px; padding:14px; min-height:52px; cursor:pointer; background:#2e7d5b; color:#fff; font-weight:700; }
+  button.team { color:#fff; text-align:left; }
+  button.ghost { background:#eef3f1; color:#234; }
+  button:disabled { opacity:.45; cursor:default; }
+  input, select { font:inherit; padding:12px; border:1px solid #cbd5d1; border-radius:10px; width:100%; margin:6px 0; }
+  .station { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:12px 0; border-bottom:1px solid #eef1ef; }
+  .station:last-child { border-bottom:0; }
+  .done { color:#2e7d5b; font-weight:800; }
+  .hidden-st { opacity:.75; }
+  .bar { height:14px; background:#e6eeea; border-radius:99px; overflow:hidden; }
+  .bar > div { height:100%; background:linear-gradient(90deg,#57b98a,#2e7d5b); transition:width .5s; }
+  .hint { padding:10px 0; border-bottom:1px solid #eef1ef; }
+  .locked { color:#8a9791; }
+  table { width:100%; border-collapse:collapse; font-size:.85rem; }
+  th, td { border-bottom:1px solid #e6eeea; padding:6px 4px; text-align:center; }
+  .msg { min-height:1.4em; color:#b3541e; font-weight:700; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  .row button { flex:1; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🏝️ 麻布山林・造島大冒險</h1>
+  <div class="sub">2026-12-27（日）9:00–11:30・定向越野 × 團隊協作</div>
+  <div id="timer">--:--:--</div>
+  <div id="timerLabel" class="sub">等待管理者開始計時</div>
+</header>
+<main>
+  <section id="pickTeam" class="card">
+    <h2>選擇你們的隊伍</h2>
+    <div class="teams" id="teamButtons"></div>
+    <input id="teamCode" inputmode="numeric" placeholder="輸入組別代碼（4 碼，出發時發放）">
+    <div class="msg" id="pickMsg"></div>
+    <p class="sub">啟用後紀錄存在雲端，關閉網站重開、換手機輸入同組代碼都能接續。</p>
+  </section>
+
+  <section id="game" class="card" hidden>
+    <h2 id="myTeam"></h2>
+    <div class="bar"><div id="expBar" style="width:0%"></div></div>
+    <p>積分 <b id="myScore">0</b> 分</p>
+    <h3>島嶼站點</h3>
+    <div id="stations"></div>
+    <h3>提示與隱藏線索</h3>
+    <div id="hints"></div>
+    <button class="ghost" id="switchTeam">切換隊伍（換手機接續用）</button>
+  </section>
+
+  <section id="admin" class="card" hidden>
+    <h2>管理者後台</h2>
+    <input id="adminCode" type="password" placeholder="管理碼">
+    <div class="row">
+      <button data-cmd="start">▶ 開始計時 2.5 小時</button>
+      <button data-cmd="pause" class="ghost">暫停</button>
+      <button data-cmd="resume" class="ghost">繼續</button>
+      <button data-cmd="finish" class="ghost">結束</button>
+    </div>
+    <div class="msg" id="adminMsg"></div>
+    <h3>各組狀態與打卡矩陣</h3>
+    <div id="matrix" style="overflow-x:auto"></div>
+    <h3>關主給任務分</h3>
+    <select id="scoreTeam"></select>
+    <select id="scoreStation"></select>
+    <input id="scorePoints" type="number" min="0" max="20" placeholder="任務分（0–20）">
+    <button id="giveScore">送出任務分</button>
+  </section>
+</main>
+<script>
+// 部署 GAS 後，把 Web App 網址貼在這裡；留空 = 示範模式（本機假資料）
+const API_URL = "https://script.google.com/macros/s/AKfycbx8GAGFcDncrvOVKxmRnVdt6BVhftoE1ZfuFYOe5g4-nwplgysJ8OnDaeb3GDBbw6X4/exec";
+
+let state = null;
+let myTeamId = localStorage.getItem("mabu_team") || "";
+let serverOffset = 0; // serverTime - clientTime
+
+async function api(payload) {
+  if (!API_URL) return demoApi(payload);
+  if (!payload || payload.action === "state") {
+    const q = new URLSearchParams(payload || {action:"state"});
+    const r = await fetch(API_URL + "?" + q);
+    return r.json();
+  }
+  const r = await fetch(API_URL, {
+    method: "POST",
+    headers: {"Content-Type": "text/plain;charset=utf-8"}, // 避免 CORS preflight
+    body: JSON.stringify(payload)
+  });
+  return r.json();
+}
+
+async function refresh() {
+  try {
+    const s = await api({action:"state", teamId: myTeamId});
+    if (!s.ok) throw new Error(s.error || "讀取失敗");
+    state = s;
+    serverOffset = new Date(s.serverTime).getTime() - Date.now();
+    render();
+  } catch (e) {
+    document.getElementById("timerLabel").textContent = "連線中斷，自動重試中…（紀錄在雲端不會遺失）";
+  }
+}
+
+function render() {
+  renderTimer();
+  const tb = document.getElementById("teamButtons");
+  tb.innerHTML = "";
+  state.teams.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "team"; b.style.background = t.color;
+    b.textContent = `${t.icon} ${t.name}${t.kind === "備用" ? "（備用）" : ""}${t.activatedAt ? " ✓已啟用" : ""}`;
+    b.onclick = () => activate(t.id);
+    tb.appendChild(b);
+  });
+
+  const me = state.teams.find(t => t.id === myTeamId);
+  document.getElementById("pickTeam").hidden = !!me;
+  document.getElementById("game").hidden = !me;
+  if (me) {
+    document.getElementById("myTeam").textContent = `${me.icon} ${me.name}`;
+    document.getElementById("myScore").textContent = me.score;
+    document.getElementById("expBar").style.width = Math.min(100, me.score / 285 * 100) + "%";
+    const done = new Set(state.checkins.filter(c => c.teamId === me.id).map(c => c.stationId));
+    document.getElementById("stations").innerHTML = state.stations.map(s => `
+      <div class="station ${s.kind === "隱藏" ? "hidden-st" : ""}">
+        <div>${s.kind === "隱藏" ? "🌫️" : "🏝️"} <b>${s.name}</b><br>
+        <small>到站 ${s.arrivalPoints} 分${s.taskMax ? "＋任務最高 " + s.taskMax + " 分" : ""}</small></div>
+        ${done.has(s.id) ? '<span class="done">🚩 已打卡</span>'
+          : `<button onclick="checkin('${s.id}')">打卡</button>`}
+      </div>`).join("");
+    document.getElementById("hints").innerHTML = (state.hints || []).map(h => `
+      <div class="hint ${h.unlocked ? "" : "locked"}">
+        ${h.unlocked ? "🔓" : "🔒"} <b>${h.title}</b>（${h.at} 分解鎖）
+        ${h.unlocked ? `<br>${h.text}` : ""}
+      </div>`).join("");
+  }
+  renderAdmin();
+}
+
+function renderTimer() {
+  if (!state) return;
+  const t = state.timer;
+  const el = document.getElementById("timer");
+  const label = document.getElementById("timerLabel");
+  if (t.status === "not_started") { el.textContent = "02:30:00"; label.textContent = "等待管理者開始計時"; return; }
+  if (t.status === "finished") { el.textContent = "00:00:00"; label.textContent = "闖關結束，緩衝時間收尾中"; return; }
+  // 以伺服器開始時間計算，關閉重開不會歸零
+  let remain = t.remainingSec;
+  if (t.status === "running") {
+    const elapsedSinceFetch = (Date.now() + serverOffset - new Date(state.serverTime).getTime()) / 1000;
+    remain = Math.max(0, t.remainingSec - elapsedSinceFetch);
+  }
+  const h = Math.floor(remain / 3600), m = Math.floor(remain % 3600 / 60), s = Math.floor(remain % 60);
+  el.textContent = [h, m, s].map(n => String(n).padStart(2, "0")).join(":");
+  el.classList.toggle("warn", remain < 900);
+  label.textContent = t.status === "paused" ? "計時暫停中" : "闖關進行中，11:30 截止";
+}
+
+async function activate(teamId) {
+  const code = document.getElementById("teamCode").value.trim();
+  const msg = document.getElementById("pickMsg");
+  if (!code) { msg.textContent = "先輸入組別代碼，再點隊伍"; return; }
+  const r = await api({action:"activate", teamId, code});
+  if (!r.ok) { msg.textContent = r.error; return; }
+  myTeamId = teamId;
+  localStorage.setItem("mabu_team", teamId);
+  refresh();
+}
+
+async function checkin(stationId) {
+  const code = prompt("輸入這一站現場牌子上的代碼：");
+  if (!code) return;
+  const r = await api({action:"checkin", teamId: myTeamId, stationId, code});
+  alert(r.ok ? (r.already ? r.message : `打卡成功，+${r.points} 分！🚩`) : r.error);
+  refresh();
+}
+
+document.getElementById("switchTeam").onclick = () => {
+  myTeamId = ""; localStorage.removeItem("mabu_team"); render();
+};
+
+// ---- 管理者後台（網址加 ?admin=1 開啟）----
+if (new URLSearchParams(location.search).has("admin")) {
+  document.getElementById("admin").hidden = false;
+}
+document.querySelectorAll("#admin [data-cmd]").forEach(b => {
+  b.onclick = async () => {
+    const r = await api({action:"admin", command: b.dataset.cmd,
+      adminCode: document.getElementById("adminCode").value});
+    document.getElementById("adminMsg").textContent = r.ok ? "完成" : r.error;
+    refresh();
+  };
+});
+document.getElementById("giveScore").onclick = async () => {
+  const r = await api({action:"admin", command:"task_score",
+    adminCode: document.getElementById("adminCode").value,
+    teamId: document.getElementById("scoreTeam").value,
+    stationId: document.getElementById("scoreStation").value,
+    points: Number(document.getElementById("scorePoints").value)});
+  document.getElementById("adminMsg").textContent = r.ok ? "任務分已送出" : r.error;
+  refresh();
+};
+
+function renderAdmin() {
+  if (document.getElementById("admin").hidden || !state) return;
+  const head = "<tr><th>隊伍</th><th>啟用</th><th>積分</th>" +
+    state.stations.map(s => `<th>${s.name.split("・")[0]}</th>`).join("") + "</tr>";
+  const body = state.teams.map(t => {
+    const cells = state.stations.map(s => {
+      const c = state.checkins.find(x => x.teamId === t.id && x.stationId === s.id);
+      return `<td>${c ? "✓ " + new Date(c.time).toLocaleTimeString("zh-TW",{hour:"2-digit",minute:"2-digit"}) : "—"}</td>`;
+    }).join("");
+    return `<tr><td>${t.icon} ${t.name}</td><td>${t.activatedAt ? "✓" : "—"}</td><td>${t.score}</td>${cells}</tr>`;
+  }).join("");
+  document.getElementById("matrix").innerHTML = `<table>${head}${body}</table>`;
+  const fill = (id, items) => {
+    const el = document.getElementById(id), v = el.value;
+    el.innerHTML = items.map(i => `<option value="${i.id}">${i.name}</option>`).join("");
+    if (v) el.value = v;
+  };
+  fill("scoreTeam", state.teams); fill("scoreStation", state.stations);
+}
+
+// ---- 示範模式（API_URL 留空時）：本機假資料，先看感覺 ----
+let demo = null;
+function demoApi(payload) {
+  if (!demo) demo = {
+    timer: {status:"not_started", remainingSec:9000, durationSec:9000},
+    teams: [["team1","楓香隊","#e4572e","🍁","1101","正式"],["team2","落羽松隊","#f2a03d","🌲","2202","正式"],
+            ["team3","領角鴞隊","#5b8e7d","🦉","3303","正式"],["team4","台灣野兔隊","#4a7ebb","🐇","4404","正式"],
+            ["team5","綬草隊","#c86b98","🌸","5505","備用"],["team6","油桐隊","#8a9a5b","🌼","6606","備用"],
+            ["team7","樟樹隊","#6b7f59","🌳","7707","備用"],["team8","飛鼠隊","#7d6ba8","🐿️","8808","備用"]]
+      .map(a => ({id:a[0],name:a[1],color:a[2],icon:a[3],code:a[4],kind:a[5],activatedAt:"",score:0})),
+    stations: [["s1","土地公廟","主線","MABU1",10,20],["s2","迎風草原","主線","MABU2",10,20],
+      ["s3","米拉草原","主線","MABU3",10,20],["s4","荷塘","主線","MABU4",10,20],
+      ["s5","童趣園地","主線","MABU5",10,20],["s6","星月草坪","主線","MABU6",10,20],
+      ["s7","生態池","主線","MABU7",10,20],["s8","環山步道入口・敲鐘","主線","MABU8",10,20],
+      ["h1","隱藏關卡1・環山步道中段","隱藏","HID1",15,0],["h2","隱藏關卡2・苗園區出口","隱藏","HID2",15,0],
+      ["h3","隱藏關卡3・環形劇場發表","隱藏","HID3",0,15]]
+      .map(a => ({id:a[0],name:a[1],kind:a[2],code:a[3],arrivalPoints:a[4],taskMax:a[5]})),
+    checkins: []
+  };
+  const p = payload || {action:"state"};
+  if (p.action === "activate") {
+    const t = demo.teams.find(x => x.id === p.teamId);
+    if (!t || t.code !== p.code) return Promise.resolve({ok:false,error:"組別代碼錯誤（示範代碼見 Code.gs）"});
+    t.activatedAt = t.activatedAt || new Date().toISOString();
+    return Promise.resolve({ok:true});
+  }
+  if (p.action === "checkin") {
+    const s = demo.stations.find(x => x.id === p.stationId);
+    if (!s || s.code !== String(p.code).toUpperCase()) return Promise.resolve({ok:false,error:"現場代碼錯誤（示範代碼如 MABU1）"});
+    if (demo.checkins.some(c => c.teamId === p.teamId && c.stationId === p.stationId))
+      return Promise.resolve({ok:true,already:true,message:"這一站已經打卡過了"});
+    demo.checkins.push({time:new Date().toISOString(),teamId:p.teamId,stationId:p.stationId,arrival:s.arrivalPoints,task:0});
+    demo.teams.find(x => x.id === p.teamId).score += s.arrivalPoints;
+    return Promise.resolve({ok:true,points:s.arrivalPoints});
+  }
+  if (p.action === "admin") {
+    if (p.adminCode !== "CHANGE_ME") return Promise.resolve({ok:false,error:"管理碼錯誤（示範管理碼 CHANGE_ME）"});
+    if (p.command === "start") demo.timer = {status:"running",remainingSec:9000,durationSec:9000};
+    if (p.command === "pause") demo.timer.status = "paused";
+    if (p.command === "resume") demo.timer.status = "running";
+    if (p.command === "finish") demo.timer.status = "finished";
+    if (p.command === "task_score") {
+      const c = demo.checkins.find(x => x.teamId === p.teamId && x.stationId === p.stationId);
+      if (!c) return Promise.resolve({ok:false,error:"該組尚未在這一站打卡"});
+      demo.teams.find(x => x.id === p.teamId).score += p.points - c.task;
+      c.task = p.points;
+    }
+  }
+  const me = demo.teams.find(t => t.id === p.teamId);
+  return Promise.resolve({ok:true, serverTime:new Date().toISOString(), timer:demo.timer,
+    teams:demo.teams, stations:demo.stations, checkins:demo.checkins,
+    hints: me ? [50,100,150,200].map(at => ({at, title:"里程碑 "+at+" 分",
+      unlocked: me.score >= at, text: me.score >= at ? "（示範提示內容，正式版由後端回傳）" : ""})) : []});
+}
+
+refresh();
+setInterval(refresh, 8000);      // 每 8 秒同步雲端狀態
+setInterval(renderTimer, 1000);  // 倒數每秒跳動
+</script>
+</body>
+</html>
