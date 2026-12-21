@@ -50,6 +50,7 @@
     box-shadow:0 3px 10px rgba(0,60,60,.25); cursor:pointer; z-index:3; }
   .island-label .badge { display:inline-flex; align-items:center; justify-content:center;
     width:22px; height:22px; border-radius:50%; color:#fff; font-size:.78rem; flex:none; }
+  .island-label .badge:empty { width:12px; height:12px; margin:0 5px; }
   .island-label.done-label { background:#2e7d5b; color:#fff; border-color:#2e7d5b; }
   .island-label.fog-label { background:rgba(220,228,228,.92); color:#6b7a76; }
   .island-label.hub-label { background:#fff3d6; cursor:default; }
@@ -127,10 +128,32 @@
   #sheetClose{position:absolute;right:14px;top:12px}
   body.game-mode #islandHint{bottom:calc(12px + env(safe-area-inset-bottom));left:12px;z-index:10}
   body.game-mode #resetView{display:none}
-  /* 管理者：維持原本版面 */
-  body.admin-mode header{position:static}
+  /* 管理者：筆電全屏寬度儀錶板 */
+  body.admin-mode header{position:static;width:100%;padding:18px 28px 4px}
+  body.admin-mode main{max-width:none;width:100%;margin:0;padding:0 28px 48px}
+  body.admin-mode #admin{padding:22px 26px;margin:14px 0}
   body.admin-mode #timerCapsule{box-shadow:none;border:0;background:transparent}
   body.admin-mode #timer{font-size:2.2rem;margin:10px 0 0}
+  body.admin-mode .team-summary{grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+  body.admin-mode .team-card{padding:14px 16px}
+  body.admin-mode #reviewList{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:12px}
+  body.admin-mode .review-card{margin:0}
+  body.admin-mode .review-card img{width:100%;max-width:none;max-height:320px;object-fit:contain;background:#f4f8f5}
+  body.admin-mode table{min-width:100%;font-size:.95rem}
+  body.admin-mode th,body.admin-mode td{padding:9px 8px}
+  @media (min-width:900px){
+    body.admin-mode #scoreTeam,body.admin-mode #scoreStation{width:30%;display:inline-block;vertical-align:middle;margin-right:8px}
+    body.admin-mode #scorePoints{width:18%;display:inline-block;vertical-align:middle;margin-right:8px}
+    body.admin-mode #giveScore{vertical-align:middle;min-height:48px}
+    body.admin-mode .row button{flex:0 1 auto;padding:14px 26px}
+  }
+  @media (max-width:640px){
+    body.admin-mode header{padding:14px 14px 2px}
+    body.admin-mode main{padding:0 12px 40px}
+    body.admin-mode #admin{padding:16px 14px}
+    body.admin-mode .team-summary{grid-template-columns:1fr}
+    body.admin-mode #reviewList{grid-template-columns:1fr}
+  }
   /* 3D 失敗備援：回到卡片清單版面 */
   body.fallback{overflow:auto;height:auto;background:linear-gradient(180deg,#bfe3f0,#e8f6ec)}
   body.fallback #islandWrap{display:none}
@@ -273,7 +296,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.149.0/three.min.js"></script>
 <script>
 // 部署 GAS 後，把 Web App 網址貼在這裡；留空 = 示範模式（本機假資料）
-const API_URL = "https://script.google.com/macros/s/AKfycbzWTj8v050fuz9Ox6gazMnAgZ65ygmw9SIz7trcG7w0ZZhAqqPM4qEsrMbWTDr8CoXa/exec";
+const API_URL = "https://script.google.com/macros/s/AKfycbwX6wteH_ppc5OMjPR83YKa65oh7pC8ouhk65rhz3MBBKwmlS4NV_4gpAc0HEORSsOR/exec";
 
 let state = null;
 let myTeamId = localStorage.getItem("mabu_team") || "";
@@ -334,12 +357,12 @@ function render() {
       return `
       <div class="station ${st.kind === "隱藏" && !unlocked ? "hidden-st" : ""}" id="station-${st.id}" onclick="focusStation('${st.id}')">
         <div>${st.kind === "隱藏" && !unlocked ? "🌫️" : "🏝️"} <b>${esc(stationName(st, unlocked))}</b><br>
-        <small>到站 ${fmt(st.arrivalPoints)} 分${st.taskMax ? "＋任務最高 " + fmt(st.taskMax) + " 分" : ""}</small></div>
+        <small>${st.kind === "隱藏" && !unlocked ? "霧中支線・尚未解鎖" : "到站 " + fmt(st.arrivalPoints) + " 分" + (st.taskMax ? "＋任務最高 " + fmt(st.taskMax) + " 分" : "")}</small></div>
         ${done.has(st.id) ? '<span class="done">🚩 已打卡</span>' : (unlocked ? '<span class="go">前往 ›</span>' : '<span class="go">尚未解鎖</span>')}
       </div>`; }).join("");
     document.getElementById("hints").innerHTML = (state.hints || []).map(h => `
       <div class="hint ${h.unlocked ? "" : "locked"}">
-        ${h.unlocked ? "🔓" : "🔒"} <b>${esc(h.title)}</b>（${h.at ? fmt(h.at) + " 分解鎖" : "完成隱藏關卡1後解鎖"}）
+        ${h.unlocked ? "🔓" : "🔒"} <b>${esc(h.title)}</b>（${h.at ? fmt(h.at) + " 分解鎖" : "完成霧中支線後解鎖"}）
         ${h.unlocked ? `<br>${esc(h.text)}` : ""}
       </div>`).join("");
     refreshSheet(done);   // 面板開著時只更新狀態，不清掉正在輸入的代碼與答案草稿
@@ -395,7 +418,7 @@ function hiddenUnlocked(st, me, done) {
 }
 function stationName(st, unlocked) {
   if (st.kind === "隱藏") {
-    if (!unlocked) return "隱藏關卡" + st.id.slice(1);
+    if (!unlocked) return "？？？ 霧中支線";
     const parts = String(st.name).split("・");
     return parts[0].startsWith("隱藏") ? parts.slice(1).join("・") : st.name;
   }
@@ -703,15 +726,14 @@ function refreshSheet(doneSet) {
   if (!st) return;
   const isDone = done.has(st.id);
   const unlocked = hiddenUnlocked(st, me, done);
-  const idx = state.stations.indexOf(st);
-  const badge = isDone ? "✓" : (st.kind === "隱藏" ? (unlocked ? st.id.slice(1) : "?") : String(idx + 1));
+  const badge = isDone ? "✓" : "";
   titleEl.innerHTML =
     `<span class="badge" style="background:${isDone ? "#2e7d5b" : (ISLAND_BADGE[st.id] || "#b5651d")}">${badge}</span>` +
     esc(stationName(st, unlocked));
   infoEl.textContent = unlocked
     ? `到站打卡 ${fmt(st.arrivalPoints)} 分` + (st.taskMax ? `・任務最高 ${fmt(st.taskMax)} 分` : "") +
-      (st.kind === "隱藏" ? "・隱藏關卡" : "")
-    : "隱藏關卡・尚未解鎖";
+      (st.kind === "隱藏" ? "・隱藏支線" : "")
+    : "霧中支線・尚未解鎖";
   doneEl.style.display = isDone ? "block" : "none";
   rowEl.style.display = (isDone || !unlocked) ? "none" : "flex";
   const subSig = (state.submissions || []).filter(x => x.stationId === st.id)
@@ -720,9 +742,9 @@ function refreshSheet(doneSet) {
   if (sig !== sheetSig) {
     sheetSig = sig;
     taskEl.innerHTML = unlocked ? buildTaskHtml(st, isDone)
-      : `<div class="task-box"><h4>🌫️ 尚未解鎖</h4><p>${st.id === "h1"
-          ? "積分達到 8,000 分後，隱藏支線就會浮現！"
-          : "先完成隱藏關卡1（敲鐘），這條支線才會開啟。"}</p></div>`;
+      : `<div class="task-box"><h4>☁️ 霧中支線尚未解鎖</h4><p>${st.id === "h1"
+          ? "積分達 8,000 分後，浮雲散去，這條支線就會浮現！"
+          : "完成前一條霧中支線後，這裡的浮雲才會散去、島嶼浮現。"}</p></div>`;
     if (unlocked) bindTask(st, isDone);
   }
   updatePendingUI();
@@ -1147,7 +1169,7 @@ function initIsland() {
   // 木橋：相鄰島之間木板＋欄杆柱；連往隱藏島的橋先灰化（霧中支線感）
   const BRIDGES = [["h3","hub",1],["hub","tung"],["hub","fusen"],["tung","s6"],["s6","s4"],
     ["s4","s5"],["s5","s3"],["s5","s2"],["s3","s2"],["s6","s1"],["s4","s1"],["s1","yongshan"],
-    ["yongshan","s2"],["s1","s7"],["fusen","s7"],["s7","h1"],["h1","h2",1],["h2","s2",1]];
+    ["yongshan","s2"],["s1","s7"],["fusen","s7"],["s7","h1",1],["h1","h2",1],["h2","s2",1]];
   BRIDGES.forEach(([a,b,foggy]) => {
     const A = ISLAND_POS[a], B = ISLAND_POS[b];
     const dx = B[0]-A[0], dz = B[1]-A[1], len = Math.hypot(dx,dz);
@@ -1316,6 +1338,31 @@ function initIsland() {
         new THREE.MeshLambertMaterial({color:0xdfe8e8, transparent:true, opacity:0.78}));
       fogBall.position.y = 1.5; fogBall.scale.y = 0.62; fogBall.visible = false; g.add(fogBall);
       markers[id] = {group:g, pad, flag, fogBall};
+      if (["h1","h2","h3"].includes(id)) {
+        // 浮雲完全遮蔽：多層蓬鬆雲團罩住整座島，未解鎖看不到島與地標
+        const cover = new THREE.Group();
+        const r = ISLAND_R[id];
+        const puffs = [[0,6.2,0,4.6],[0,4.6,0,4.2]];
+        for (let i = 0; i < 9; i++) {
+          const a = i / 9 * Math.PI * 2;
+          puffs.push([Math.cos(a)*r*0.62, 4.2 + (i%3)*0.9, Math.sin(a)*r*0.62, 3.5 + (i%3)*0.55]);
+          puffs.push([Math.cos(a+0.35)*r*1.02, 2.7 + (i%2)*0.8, Math.sin(a+0.35)*r*1.02, 3.3 + (i%3)*0.5]);
+        }
+        puffs.push([r*0.3,7.6,-r*0.25,3.4],[-r*0.35,7.3,r*0.3,3.0],[0,8.6,0,3.2]);
+        const mats = [];
+        puffs.forEach((q, i) => {
+          const mat = new THREE.MeshLambertMaterial({color: i%4===3 ? 0xe8f1f2 : 0xffffff,
+            transparent:true, opacity:0.97});
+          mats.push(mat);
+          const b = new THREE.Mesh(new THREE.SphereGeometry(q[3], 16, 12), mat);
+          b.position.set(q[0], q[1], q[2]); b.scale.y = 0.58;
+          b.userData.stationId = id;
+          cover.add(b);
+        });
+        cover.userData = {phase: Math.random()*6.28, mats};
+        g.add(cover);
+        markers[id].cloudCover = cover;
+      }
     } else if (id === "hub") {
       const arch = islandBox(3.6,0.5,0.6,0xb33a2b,0,3.3,0);
       g.add(islandBox(0.4,3.3,0.4,0x8a5a33,-1.6,1.65,0), islandBox(0.4,3.3,0.4,0x8a5a33,1.6,1.65,0), arch);
@@ -1436,7 +1483,10 @@ function pickStation(e) {
   const ray = new THREE.Raycaster();
   ray.setFromCamera(mouse, island.camera);
   const targets = [];
-  Object.values(island.markers).forEach(m => { if (m.pad) targets.push(m.pad, m.flag); });
+  Object.values(island.markers).forEach(m => {
+    if (m.pad) targets.push(m.pad, m.flag);
+    if (m.cloudCover && m.cloudCover.visible) targets.push(...m.cloudCover.children);
+  });
   const hit = ray.intersectObjects(targets, false)[0];
   if (hit) focusStation(hit.object.userData.stationId);
 }
@@ -1465,6 +1515,20 @@ function islandFrame(now) {
     island.clouds.forEach((c,i) => { c.position.x += 0.012 + i*0.003; if (c.position.x > 75) c.position.x = -75; });
     island.boats.forEach((b,i) => { b.position.y = 0.1 + Math.sin(now/900 + i*2) * 0.16; b.rotation.z = Math.sin(now/1100 + i) * 0.04; });
   }
+  Object.values(island.markers).forEach(m => {
+    const cover = m.cloudCover;
+    if (!cover || !cover.visible) return;
+    if (cover.userData.dissipateAt) {
+      const k = Math.min(1, (now - cover.userData.dissipateAt) / 1100);
+      cover.scale.setScalar(1 + k*0.55);
+      cover.position.y = k * 5;
+      cover.userData.mats.forEach(mt => mt.opacity = 0.97 * (1 - k));
+      if (k >= 1) { cover.visible = false; cover.userData.dissipateAt = 0; }
+    } else if (!island.reduced) {
+      cover.position.y = Math.sin(now/1500 + cover.userData.phase) * 0.38;
+      cover.rotation.y = Math.sin(now/5200 + cover.userData.phase) * 0.06;
+    }
+  });
   island.renderer.render(island.scene, island.camera);
   // HTML 膠囊標籤投影到站點上方
   const v = new THREE.Vector3();
@@ -1472,7 +1536,7 @@ function islandFrame(now) {
     const [x,z] = ISLAND_POS[id];
     v.set(x, LABEL_Y[id] || 8.6, z).project(island.camera);
     const label = island.labels[id];
-    if (v.z > 1) { label.style.display = "none"; return; }
+    if (v.z > 1 || label.dataset.cloudHidden === "1") { label.style.display = "none"; return; }
     label.style.display = "flex";
     const half = label.offsetWidth / 2 + 4;
     label.style.left = Math.min(wrap.clientWidth - half, Math.max(half, (v.x*0.5+0.5) * wrap.clientWidth)) + "px";
@@ -1504,20 +1568,33 @@ function updateIsland(me, done) {
   setLabel("tung", "🌸", "桐花平台", "hub-label");
   setLabel("fusen", "🌿", "富森", "hub-label");
   setLabel("yongshan", "🏛️", "詠山館", "hub-label");
-  state.stations.forEach((s, i) => {
+  state.stations.forEach(s => {
     if (!island.markers[s.id]) return;
     const isDone = done.has(s.id);
     const isHidden = s.kind === "隱藏";
     // 隱藏站霧化：h1 滿 8,000 分解鎖；h2/h3 完成 h1 後解鎖（已打卡照常顯示）
     const unlocked = hiddenUnlocked(s, me, done);
     const foggy = isHidden && !unlocked;
-    const displayName = stationName(s, unlocked);  // 未解鎖只顯示「隱藏關卡N」
-    const badge = isDone ? "✓" : (isHidden ? (unlocked ? s.id.slice(1) : "?") : String(i + 1));
+    const displayName = stationName(s, unlocked);  // 未解鎖不顯示標籤（浮雲遮蔽）
+    const badge = isDone ? "✓" : "";   // 不顯示編號，學員自行規劃順序
     setLabel(s.id, badge, displayName, isDone ? "done-label" : (foggy ? "fog-label" : ""));
+    island.labels[s.id].dataset.cloudHidden = foggy ? "1" : "";
+    if (foggy) island.labels[s.id].style.display = "none";
     const m = island.markers[s.id];
     m.flag.visible = isDone;
     if (isDone && me && me.color) m.flag.material.color.set(me.color);
-    m.fogBall.visible = foggy;
+    m.fogBall.visible = false;
+    if (m.cloudCover) {
+      if (foggy) {   // 重新鎖定（如重置）：浮雲回復完全遮蔽
+        m.cloudCover.visible = true;
+        m.cloudCover.userData.dissipateAt = 0;
+        m.cloudCover.scale.setScalar(1);
+        m.cloudCover.position.y = 0;
+        m.cloudCover.userData.mats.forEach(mt => mt.opacity = 0.97);
+      } else if (m.cloudCover.visible && !m.cloudCover.userData.dissipateAt) {
+        m.cloudCover.userData.dissipateAt = performance.now();   // 解鎖：浮雲散去
+      }
+    }
     m.pad.material.color.set(foggy ? "#aebbb8" : ISLAND_BADGE[s.id]);
   });
 }
