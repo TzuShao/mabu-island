@@ -1,22 +1,18 @@
 const LANDMARK_INFO = {
   hub: {
     title: "集合點・鏡面池",
-    badge: "⚑",
-    color: "#b33a2b",
-    desc: "全隊在池邊拍一張「倒影合照」，同時拍到人與水中倒影，作為隊伍頭像。",
-    safety: "池邊不奔跑、不探身入水。",
-  },
-  tung: {
-    title: "桐花平台（熱身）",
-    badge: "🌸",
-    color: "#c86b98",
-    desc: "定向教學：教地圖方位、圖例、指北針；熱身遊戲「方位九宮格」。12 月沒有桐花，講油桐用途（木屐、火柴棒、桐油）當冷知識。",
-    safety: "",
+    desc: "這裡是出發點，也是中午的集合點。",
+    safety:
+      '<ol><li>11:30 闖關結束，所有小隊必須回到鏡面池。</li><li>11:00 阿凡達會先關閉隱藏支線。把握時間，善用智慧拿高分！</li><li>水域禁止下水，步道請小心慢行。</li><li>探索地圖遇到問題，請詢問隊輔或呼叫阿凡達。</li></ol><button class="primary wide" onclick="openChat()">呼叫阿凡達</button>',
   },
 };
-// 任務內容寫死在前端（依站點 id）；後端 state 只提供站點名稱／分數／打卡與繳交狀態。
-// 注意：這裡不放任何答案鑰匙，正式判分在後端。
 const TASK_CONTENT = {
+  tung: {
+    submitType: "photo",
+    taskTitle: "找到腳踏車！",
+    taskDesc:
+      "找到桐花平台的「腳踏車」雕像，和它一起比讚拍照。上傳成功，小隊先得 500 分！",
+  },
   s1: {
     taskTitle: "廟宇偵探",
     submitType: "answer",

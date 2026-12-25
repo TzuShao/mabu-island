@@ -104,6 +104,7 @@ function show(data, cached = false) {
       toast(state.notice);
   }
   render(prev);
+  updateChat();
   tick();
 }
 async function refresh() {
@@ -123,6 +124,7 @@ async function refresh() {
   if (id === serial && token) show(data);
 }
 function modal(html) {
+  if (!IS_ADMIN) stopScan();
   $("#panel").innerHTML = html;
   $("#inside").textContent = "";
   if (!$("#dialog").open) $("#dialog").showModal();
@@ -172,7 +174,7 @@ function boot() {
     } finally {
       setTimeout(
         poll,
-        IS_ADMIN ? 10000 : state?.timer.status === "running" ? 15000 : 25000,
+        $("#thread") && $("#dialog").open ? 5000 : IS_ADMIN ? 10000 : 12000,
       );
     }
   }

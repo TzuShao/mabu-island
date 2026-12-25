@@ -8,11 +8,17 @@ let page = 0,
 const quality = () => localStorage.quality || "精緻",
   pixelRatio = () => (quality() === "省電" ? 1 : Math.min(devicePixelRatio, 2)),
   is3D = () => quality() !== "2D" && !islandFailed;
-const station = (id) => state.stations.find((s) => s.id === id),
+const station = (id) =>
+    id === "tung"
+      ? { id, name: "桐花平台" }
+      : state.stations.find((s) => s.id === id),
   check = (id) => state.checkins.find((c) => c.stationId === id),
   mine = (id) => state.submissions.filter((q) => q.stationId === id);
 const hiddenUnlocked = (s) => !s.locked,
-  stationName = (s) => s.locked ? s.name : ({h1:"步道入口",h2:"步道中段",h3:"環形劇場"}[s.id] || s.name);
+  stationName = (s) =>
+    s.locked
+      ? s.name
+      : { h1: "步道入口", h2: "步道中段", h3: "環形劇場" }[s.id] || s.name;
 function progress(s) {
   const id = s.id,
     ck = check(id),
@@ -104,6 +110,7 @@ function render(prev) {
     lastPage = page;
   }
   if (!page) {
+    portrait = matchMedia("(orientation: portrait)").matches;
     $("#quality").textContent = islandFailed ? "2D" : quality();
     if (is3D()) {
       $("#flat").hidden = true;
@@ -116,7 +123,7 @@ function render(prev) {
   let html = "";
   if (page === 1)
     html =
-      `<small>FIELD NOTES　/　${done.length} 關完成</small><h2>任務手冊</h2><div class="chips"><button onclick="openSheet('hub')">集合 · 鏡面池</button><button onclick="openSheet('tung')">熱身 · 桐花平台</button></div>` +
+      `<small>FIELD NOTES　/　${done.length} 關完成</small><h2>任務手冊</h2><div class="chips"><button onclick="openSheet('hub')">集合 · 鏡面池</button><button onclick="openSheet('tung')">驚喜 · 桐花平台 ${check("tung") ? "✓ 已得 500 分" : "+500"}</button></div>` +
       stations
         .map(
           (s) =>
@@ -133,10 +140,10 @@ function render(prev) {
         )
         .join("");
   if (page === 3)
-    html = `<div class="passport"><small>MABU ISLAND　/　探索護照</small><h2>${me.icon} ${esc(me.name)}</h2><strong>${fmt(me.score)}</strong> 分<div class="stamps">${stations.map((s, i) => `<span class="${done.includes(s) ? "won" : ""}">${done.includes(s) ? "✓" : i + 1}</span>`).join("")}</div>已完成 ${done.length} 關 · ${main === 7 ? "主線全制霸" : done.length >= 3 ? "山林探索家" : "初登島嶼"}</div>
+    html = `<div class="passport"><small>新竹慈少班　/　探索護照</small><h2>${me.icon} ${esc(me.name)}</h2><strong>${fmt(me.score)}</strong> 分<div class="stamps">${stations.map((s, i) => `<span class="${done.includes(s) ? "won" : ""}">${done.includes(s) ? "✓" : i + 1}</span>`).join("")}</div>已完成 ${done.length} 關 · ${main === 7 ? "主線全制霸" : done.length >= 3 ? "山林探索家" : "初登島嶼"}</div>
 ${state.ranking ? "<h2>冒險成果</h2>" + state.ranking.map((t, i) => `<div class="station">${i + 1}　${esc(t.name)} <b>${fmt(t.score)}</b></div>`).join("") + '<button onclick="souvenir()">下載紀念卡</button>' : ""}
 <h3>積分明細</h3>${state.checkins.map((c) => `<div class="station">${esc(station(c.stationId)?.name || "遲到扣分")}<small>${fmt(c.arrival)} ${c.arrival > 0 ? "+ " + fmt(c.task) : ""}</small></div>`).join("") || "尚未打卡"}
-<div class="chips"><button onclick="help()">活動與求助</button><button onclick="sound()">音效 ${localStorage.sound === "on" ? "開" : "關"}</button><button onclick="if(confirm('確定登出？未送出的資料需登入原隊伍才會續傳。'))logout()">登出</button></div>`;
+<div class="chips"><button onclick="help()">活動與求助</button><button class="chatShortcut" onclick="openChat()">呼叫阿凡達</button><button onclick="sound()">音效 ${localStorage.sound === "on" ? "開" : "關"}</button><button onclick="if(confirm('確定登出？未送出的資料需登入原隊伍才會續傳。'))logout()">登出</button></div>`;
   $("#content").innerHTML = '<div class="book">' + html + "</div>";
 }
 function setQuality() {
@@ -149,26 +156,35 @@ function showFlat() {
   $("#flat").hidden = false;
   $("#resetView").hidden = true;
   $("#quality").textContent = "2D";
-  const pos = {
-    h3: [16, 17],
-    hub: [47, 16],
-    tung: [79, 18],
-    s6: [23, 32],
-    s4: [19, 47],
-    s5: [50, 44],
-    s3: [81, 46],
-    s1: [51, 58],
-    s2: [82, 65],
-    s7: [24, 69],
-    h1: [19, 84],
-    h2: [58, 83],
-  };
-  $("#flat").innerHTML = Object.entries(pos)
-    .map(
-      ([id, [x, y]]) =>
-        `<button class="pin ${check(id) ? "done-label" : ""}" style="left:${x}%;top:${y}%" onclick="openSheet('${id}')">${esc(station(id) ? stationName(station(id)) : { hub: "鏡面池", tung: "桐花平台" }[id])}</button>`,
-    )
-    .join("");
+  const pos = Object.fromEntries(
+    Object.entries(ISLAND_POS).map(([id, [x, z]]) => [
+      id,
+      portrait
+        ? [50 + z * 0.95, 51 - (x + 5) * 0.65]
+        : [50 + (x + 5) * 0.81, 51 + z * 0.97],
+    ]),
+  );
+  $("#flat").innerHTML =
+    '<svg viewBox="0 0 100 100" preserveAspectRatio="none" width="100%" height="100%">' +
+    BRIDGES.map(
+      ([a, b]) =>
+        '<line stroke="#498e79" stroke-width=".6" stroke-dasharray="1 0.5" x1="' +
+        pos[a][0] +
+        '" y1="' +
+        pos[a][1] +
+        '" x2="' +
+        pos[b][0] +
+        '" y2="' +
+        pos[b][1] +
+        '"/>',
+    ).join("") +
+    "</svg>" +
+    Object.entries(pos)
+      .map(
+        ([id, [x, y]]) =>
+          `<button class="pin ${check(id) ? "done-label" : ""}" style="left:${x}%;top:${y}%" ${["fusen", "yongshan"].includes(id) ? "disabled" : `onclick="openSheet(\'${id}\')"`}>${esc(station(id) ? stationName(station(id)) : { hub: "鏡面池", fusen: "富森", yongshan: "詠山館" }[id])}</button>`,
+      )
+      .join("");
 }
 function focusStation(id) {
   const [x, z] = ISLAND_POS[id];
@@ -184,12 +200,13 @@ function focusStation(id) {
 }
 function help(intro = false) {
   modal(
-    `<h2>${intro ? "歡迎登島" : "安全與求助"}</h2><p>點地圖島名或「任務」選站，到站輸入現場代碼。打卡後記得繳交，看到「待審核」或「完成」才算送達。</p><p>雙指縮放，拖曳旋轉，按「↑ 北」回到全景。點畫質可切換省電或 2D。</p><div class="warning">需要協助請找隨隊隊輔、關主或鏡面池集合點行政人員。水邊不奔跑、不下水。僅能由隊輔陪同，11:00 前登記進入步道。雨天不進入。</div><button class="wide primary" onclick="closePanel()">知道了</button>`,
+    `<h2>${intro ? "歡迎登島" : "安全與求助"}</h2><p>點地圖島名或「任務」選站，到站掃描 QR Code 或輸入現場代碼。打卡後記得繳交，看到「待審核」或「完成」才算送達。</p><p>雙指縮放，拖曳旋轉，按指北箭頭回到全景。點畫質可切換省電或 2D。</p><div class="warning">需要協助請找隨隊隊輔、關主或鏡面池集合點行政人員。水邊不奔跑、不下水。僅能由隊輔陪同，11:00 前登記進入步道。雨天不進入。</div><button class="wide primary" onclick="closePanel()">知道了</button>`,
   );
 }
 function openSheet(id) {
   taskId = id;
   photos = [];
+  if (id === "tung") return bonusPanel();
   const landmark = LANDMARK_INFO[id];
   if (landmark)
     return modal(
@@ -217,7 +234,7 @@ function openSheet(id) {
   if (!check(id))
     return modal(
       html +
-        `<form onsubmit="arrive(event)"><label>現場代碼<input required id="arrival" autocapitalize="characters" autocomplete="off"></label><button class="primary wide">到站打卡</button></form>`,
+        `<form onsubmit="arrive(event)"><label>現場代碼 · 5 碼英數<input required id="arrival" maxlength="5" pattern="[A-Za-z0-9]{5}" autocapitalize="characters" autocomplete="off"></label><button type="submit" class="primary wide">到站打卡</button></form>${scanControls()}`,
     );
   if (tc.submitType === "host") return modal(html + "請向現場關主報到。");
   if (pending.some((q) => q.stationId === id)) return queuePanel();
@@ -316,6 +333,7 @@ async function submitTask() {
   if (answer.some((v) => !v) || (id === "s4" && answer.length !== 8))
     return toast("請完成所有題目");
   const tc = station(id).task || TASK_CONTENT[id];
+  if (id === "tung" && photos.length !== 1) return toast("請選一張比讚合照");
   if (tc.submitType.includes("photo") && photos.length < (id === "s3" ? 2 : 1))
     return toast("請補齊任務照片");
   const batch = photos.map((dataBase64) => ({
@@ -338,7 +356,8 @@ async function submitTask() {
 }
 async function arrive(e) {
   e.preventDefault();
-  const b = e.target.querySelector("button"),
+  stopScan();
+  const b = e.target.querySelector("button[type=submit]"),
     id = taskId;
   b.disabled = true;
   try {
@@ -425,6 +444,7 @@ function souvenir() {
   a.click();
 }
 $("#dialog").addEventListener("close", () => {
+  stopScan();
   if (!page && island) $("#resetView").click();
 });
 boot();

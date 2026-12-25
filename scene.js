@@ -18,24 +18,28 @@ const ISLAND_POS = {
   h3: [-52, -30], // 隱藏3・環形劇場島（遠西北）
 };
 // 荷塘(s4) → 童趣園地(s5) → 米拉草原(s3)：同一緯度並排（z 皆 -14），由西到東
-const portrait = innerWidth < innerHeight * 0.88;
-if (portrait)
-  Object.assign(ISLAND_POS, {
-    h3: [-28, -55],
-    hub: [-2, -52],
-    tung: [24, -54],
-    fusen: [-26, -29],
-    s6: [2, -26],
-    yongshan: [25, -30],
-    s4: [-26, -3],
-    s5: [-2, 1],
-    s3: [23, -3],
-    s7: [-27, 24],
-    s1: [-3, 25],
-    s2: [22, 27],
-    h1: [-25, 51],
-    h2: [1, 53],
-  });
+let portrait = matchMedia("(orientation: portrait)").matches;
+const BRIDGES = [
+  ["h3", "hub", 1],
+  ["hub", "tung"],
+  ["hub", "fusen"],
+  ["tung", "s6"],
+  ["s6", "s4"],
+  ["s4", "s5"],
+  ["s5", "s3"],
+  ["s5", "s2"],
+  ["s3", "s2"],
+  ["s6", "s1"],
+  ["s4", "s1"],
+  ["s1", "yongshan"],
+  ["yongshan", "s2"],
+  ["s1", "s7"],
+  ["fusen", "s7"],
+  ["s7", "h1", 1],
+  ["h1", "h2", 1],
+  ["h2", "s2", 1],
+];
+
 const ISLAND_R = {
   hub: 9,
   tung: 7.5,
@@ -237,47 +241,6 @@ function initIsland() {
   });
 
   // 木橋：相鄰島之間木板＋欄杆柱；連往隱藏島的橋先灰化（霧中支線感）
-  const BRIDGES = portrait
-    ? [
-        ["h3", "hub", 1],
-        ["hub", "tung"],
-        ["hub", "fusen"],
-        ["hub", "s6"],
-        ["tung", "yongshan"],
-        ["fusen", "s4"],
-        ["s6", "s5"],
-        ["yongshan", "s3"],
-        ["s4", "s5"],
-        ["s5", "s3"],
-        ["s4", "s7"],
-        ["s5", "s1"],
-        ["s3", "s2"],
-        ["s7", "s1"],
-        ["s1", "s2"],
-        ["s7", "h1", 1],
-        ["h1", "h2", 1],
-        ["s1", "h2", 1],
-      ]
-    : [
-        ["h3", "hub", 1],
-        ["hub", "tung"],
-        ["hub", "fusen"],
-        ["tung", "s6"],
-        ["s6", "s4"],
-        ["s4", "s5"],
-        ["s5", "s3"],
-        ["s5", "s2"],
-        ["s3", "s2"],
-        ["s6", "s1"],
-        ["s4", "s1"],
-        ["s1", "yongshan"],
-        ["yongshan", "s2"],
-        ["s1", "s7"],
-        ["fusen", "s7"],
-        ["s7", "h1", 1],
-        ["h1", "h2", 1],
-        ["h2", "s2", 1],
-      ];
   BRIDGES.forEach(([a, b, foggy]) => {
     const A = ISLAND_POS[a],
       B = ISLAND_POS[b];
@@ -901,10 +864,10 @@ function initIsland() {
     clouds,
     boats,
     cam: {
-      theta: 0,
+      theta: portrait ? -Math.PI / 2 : 0,
       phi: homePhi(),
       radius: homeRadius(),
-      tx: -2,
+      tx: portrait ? -5 : -2,
       ty: 3,
       tz: 0,
     },
@@ -919,33 +882,31 @@ function initIsland() {
       focusStation(id);
     });
   });
-  document
-    .getElementById("resetView")
-    .addEventListener("click", () =>
-      flyTo({
-        theta: 0,
-        phi: homePhi(),
-        radius: homeRadius(),
-        tx: -2,
-        ty: 3,
-        tz: 0,
-      }),
-    );
+  document.getElementById("resetView").addEventListener("click", () =>
+    flyTo({
+      theta: portrait ? -Math.PI / 2 : 0,
+      phi: homePhi(),
+      radius: homeRadius(),
+      tx: portrait ? -5 : -2,
+      ty: 3,
+      tz: 0,
+    }),
+  );
   bindIslandPointer(wrap);
   resizeIsland();
-  window.addEventListener("resize", resizeIsland);
+  window.addEventListener("resize", fitMap);
   requestAnimationFrame(islandFrame);
 }
 
 // 手機直式畫面窄，預設鏡頭拉遠才看得到整座島
 function homePhi() {
-  return 0.6;
+  return portrait ? 0.49 : 0.6;
 }
 function homeRadius() {
   const el = document.querySelector("#islandWrap");
   return Math.max(
-    portrait ? 139 : 105,
-    ((portrait ? 82 : 139) * el.clientHeight) / Math.max(1, el.clientWidth),
+    portrait ? 149 : 105,
+    ((portrait ? 97 : 139) * el.clientHeight) / Math.max(1, el.clientWidth),
   );
 }
 
@@ -1096,6 +1057,9 @@ function islandFrame(now) {
     cam.ty + 230 * Math.cos(cam.phi),
     cam.tz + 230 * Math.sin(cam.phi) * Math.cos(cam.theta),
   );
+  const north = document.getElementById("resetView");
+  if (!north.querySelector("span")) north.innerHTML = "<span>↑</span> 北";
+  north.querySelector("span").style.transform = "rotate(" + cam.theta + "rad)";
   island.camera.lookAt(cam.tx, cam.ty, cam.tz);
   if (!island.reduced) {
     island.clouds.forEach((c, i) => {
@@ -1129,7 +1093,7 @@ function islandFrame(now) {
   const v = new THREE.Vector3();
   Object.keys(island.labels).forEach((id) => {
     const [x, z] = ISLAND_POS[id];
-    v.set(x, portrait ? 19 : LABEL_Y[id] || 8.6, z).project(island.camera);
+    v.set(x, portrait ? 14 : LABEL_Y[id] || 8.6, z).project(island.camera);
     const label = island.labels[id];
     if (
       Math.abs(v.x) > 1.06 ||
@@ -1213,4 +1177,13 @@ function updateIsland(me, done) {
     }
     m.pad.material.color.set(foggy ? "#aebbb8" : ISLAND_BADGE[s.id]);
   });
+}
+
+function fitMap() {
+  portrait = matchMedia("(orientation: portrait)").matches;
+  if (island) {
+    resizeIsland();
+    document.getElementById("resetView").click();
+  }
+  if (state && !is3D()) showFlat();
 }

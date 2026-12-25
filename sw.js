@@ -1,7 +1,7 @@
 const prefix='mabu:'+self.registration.scope+':'
-const cacheName=prefix+'a06b0063dd32'
-const paths=["./","index.html","admin.html","manifest.webmanifest","icon.svg","theme.css","config.js","api.js","tasks.js","game.js","offline.js","admin.js","three.min.js","scene.js","landscape.js"].map(p=>new URL(p,self.registration.scope).href)
-self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(paths))))
+const cacheName=prefix+'flat-313408960c6e'
+const paths=["./","index.html","admin.html","manifest.webmanifest","icon.svg","theme.css","config.js","api.js","tasks.js","game.js","offline.js","admin.js","three.min.js","scene.js","landscape.js","radio.js","cards.js","scan.js","jsQR.js","qrcode.js"].map(p=>new URL(p,self.registration.scope).href)
+self.addEventListener('install',e=>e.waitUntil(caches.open(cacheName).then(c=>c.addAll(paths.map(p=>new Request(p,{cache:'reload'})))).then(()=>self.skipWaiting())))
 self.addEventListener('activate',e=>e.waitUntil((async()=>{
  for(const key of await caches.keys())if(key.startsWith(prefix)&&key!==cacheName)await caches.delete(key)
  await self.clients.claim()

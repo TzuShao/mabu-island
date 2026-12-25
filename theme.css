@@ -894,3 +894,167 @@ progress {
     min-height: 430px;
   }
 }
+.brand span {
+  font:
+    700 clamp(11px, 2.9vw, 15px) "Microsoft JhengHei",
+    sans-serif;
+  letter-spacing: 0.05em;
+}
+#resetView span {
+  display: inline-block;
+  font-size: 18px;
+  color: #c34620;
+  line-height: 1;
+}
+.official,
+#inbox {
+  background: #fffdf5;
+  text-decoration: none;
+  padding: 9px 12px;
+  font-size: 14px;
+  font-weight: bold;
+  box-shadow: var(--shadow);
+  border-radius: 14px;
+}
+#map #inbox {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: #184b40;
+  color: white;
+}
+#map #inbox.hasUnread,
+#inbox.hasUnread,
+.chatShortcut.hasUnread {
+  background: #ffcc6b;
+  color: #573317;
+}
+#scanner video {
+  display: block;
+  width: 100%;
+  max-height: 36dvh;
+  border-radius: 15px;
+  background: #123932;
+}
+#qrStatus {
+  display: block;
+  margin-top: 10px;
+}
+#thread {
+  max-height: 30dvh;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+.bubble {
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: white;
+  align-self: flex-start;
+  max-width: 88%;
+  white-space: pre-wrap;
+}
+.bubble.own {
+  align-self: flex-end;
+  background: #d9efda;
+}
+#chatInput {
+  min-height: 64px;
+  margin-bottom: 0;
+}
+.qrBox {
+  max-width: 380px;
+  background: white;
+  margin: auto;
+}
+.qrBox svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.sign {
+  break-inside: avoid;
+  text-align: center;
+  border: 1px dashed #47735f;
+  padding: 18px;
+  margin-top: 15px;
+  background: white;
+}
+.sign strong {
+  letter-spacing: 0.18em;
+  font-size: 24px;
+}
+@media (max-width: 500px) {
+  .island-label,
+  .pin {
+    font-size: 11px;
+    min-height: 30px;
+    padding: 4px 6px;
+  }
+  .tools {
+    top: 6px;
+    right: 6px;
+  }
+  .tools button,
+  .official {
+    font-size: 12px;
+    padding: 8px;
+    min-height: 38px;
+  }
+  .brand {
+    gap: 6px;
+    font-size: 16px;
+  }
+  .brand span {
+    padding-left: 7px;
+  }
+}
+@media print {
+  body:has(dialog[open]),
+  dialog[open],
+  article,
+  #panel {
+    overflow: visible !important;
+    height: auto !important;
+    max-height: none !important;
+    position: static !important;
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+  #app,
+  button,
+  #toast,
+  #inside,
+  #panel:has(.signs) > h2,
+  #panel:has(.signs) > p {
+    display: none !important;
+  }
+  dialog::backdrop {
+    display: none;
+  }
+  .signs {
+    display: block;
+  }
+  .sign {
+    padding: 7mm;
+    margin: 0;
+    height: 120mm;
+  }
+  .sign:nth-child(2n) {
+    break-after: page;
+  }
+  .sign .qrBox {
+    width: 64mm;
+  }
+  .sign h2,
+  .sign p {
+    padding: 0 !important;
+    margin: 0;
+  }
+}

@@ -8,6 +8,7 @@ const sections = [
   "活動設定",
 ];
 const names = {
+  branches: "調整隱藏支線",
   start: "開始",
   pause: "暫停",
   resume: "繼續",
@@ -86,7 +87,10 @@ function render() {
         ["活動階段", phases[timer.status]],
         ["已啟用隊伍", active.length + " 隊"],
         ["待審核", count + " 關"],
-        ["累計打卡", groups.length + " 次"],
+        [
+          "累計打卡",
+          groups.filter((g) => g.stationId !== "tung").length + " 次",
+        ],
       ]
         .map(
           ([a, b]) =>
@@ -107,7 +111,8 @@ function render() {
                   (g
                     ? action(
                         ["auto", "graded"].includes(g.status)
-                          ? fmt(g.task) + " 分"
+                          ? fmt(g.stationId === "tung" ? g.arrival : g.task) +
+                              " 分"
                           : statusName[g.status],
                         "review(" + g.i + ")",
                       )
@@ -171,9 +176,10 @@ function render() {
     html =
       '<div class="grid">' +
       stations
+        .filter((s) => s.id !== "tung")
         .map(
           (s) =>
-            `<div class="card"><small>${s.kind}　${groups.filter((g) => g.stationId === s.id).length} 隊打卡</small><h3>${esc(s.name)}</h3><p>到站 ${fmt(s.arrivalPoints)}　任務 ${fmt(s.taskMax)}</p>${action(state.closed.includes(s.id) ? "恢復開放" : "關閉此站", `command('closed',{stationId:'${s.id}',value:${!state.closed.includes(s.id)}})`)}</div>`,
+            `<div class="card"><small>${s.kind}　${groups.filter((g) => g.stationId === s.id).length} 隊打卡</small><h3>${esc(s.name)}</h3><p>到站 ${fmt(s.arrivalPoints)}　任務 ${fmt(s.taskMax)}</p>${action(state.closed.includes(s.id) ? "恢復開放" : "關閉此站", `runAdminAction('closed',{stationId:'${s.id}',value:${!state.closed.includes(s.id)}})`)}</div>`,
         )
         .join("") +
       "</div>";
@@ -189,20 +195,34 @@ function render() {
       buffer: ["finish", "publish"],
       published: [],
     };
-    html = `<div class="card"><small>${phases[timer.status]}</small><h2>活動流程</h2><div class="chips">${commands[timer.status].map((c) => action(names[c], `command('${c}')`, "primary")).join("")}</div><p>倒數歸零會停止一般闖關。開放發表後，只能在環形劇場打卡。</p></div>
+    html = `<div class="card"><small>${phases[timer.status]}</small><h2>活動流程</h2><div class="chips">${commands[timer.status].map((c) => action(names[c], `runAdminAction('${c}')`, "primary")).join("")}</div><p>倒數歸零會停止一般闖關。開放發表後，只能在環形劇場打卡。</p></div>
 <div class="card"><h3>全體公告</h3><p>${esc(state.notice || "尚無公告")}</p>${action("編輯公告", "notice()")}</div>
-<div class="card"><h3>雨天備案</h3><p>關閉兩個步道站，直接開放環形劇場。草原替代任務由現場關主安排。</p>${action(state.rain ? "恢復晴天模式" : "啟用雨備", `command('rain',{value:${!state.rain}})`)}</div>
-<div class="card"><h3>資料管理</h3><p>重置前會複製整份試算表。原照片及操作紀錄保留，所有人需要重新登入。</p>${action("重置活動", `command('reset')`, "danger")}</div>`;
+<div class="card"><h3>雨天備案</h3><p>關閉兩個步道站，直接開放環形劇場。草原替代任務由現場關主安排。</p>${action(state.rain ? "恢復晴天模式" : "啟用雨備", `runAdminAction('rain',{value:${!state.rain}})`)}</div>
+<div class="card"><h3>資料管理</h3><p>重置前會複製整份試算表。原照片及操作紀錄保留，所有人需要重新登入。</p>${action("重置活動", `runAdminAction('reset')`, "danger")}</div>`;
   }
+  if (!page)
+    html =
+      '<div class="chips"><button onclick="entryQR()">活動網址 QR Code</button><button onclick="openChat()" id="inbox">阿凡達通訊</button><button onclick="go(6)">活動設定</button></div>' +
+      html;
+  else
+    html = '<button id="inbox" onclick="openChat()">阿凡達通訊</button>' + html;
+  if (page === 3)
+    html =
+      '<div class="chips"><button onclick="stationQR()">關卡 QR Code · 列印</button>' +
+      branchButton() +
+      "</div>" +
+      html;
+  if (page === 6) html += branchButton();
   const scroll = $(".scroll")?.scrollLeft || 0,
     nav = $("nav");
   $("#content").innerHTML = html;
   if ($(".scroll")) $(".scroll").scrollLeft = scroll;
   loadPhotos($("#content"));
   tick();
+  updateChat();
 }
 function teamCard(t, detail = false) {
-  const own = groups.filter((g) => g.teamId === t.id),
+  const own = groups.filter((g) => g.teamId === t.id && g.stationId !== "tung"),
     last = own.at(-1),
     trail = state.trail[t.id];
   return `<div class="card" style="border-top:4px solid ${esc(t.color)}"><div class="between"><b>${t.icon} ${esc(t.name)}</b><strong class="big">${fmt(t.score)}</strong></div><progress value="${own.length}" max="10"></progress><small>${own.length} / 10 站　${last ? esc(station(last.stationId).name) + " " + time(last.time) : t.activatedAt ? "已登入" : "尚未啟用"}</small>
@@ -210,7 +230,7 @@ ${last && state.timer.status === "running" && Date.now() - Date.parse(last.time)
 ${trail ? "<p>步道 · " + esc(trail.status) + " " + time(trail.time) + "</p>" : ""}
 ${
   detail
-    ? `<div class="chips">${["進入", "返回"].map((v) => action("步道" + v, `command('trail',{teamId:'${t.id}',value:'${v}'})`)).join("")}</div><div class="chips">${[
+    ? `<div class="chips">${["進入", "返回"].map((v) => action("步道" + v, `runAdminAction('trail',{teamId:'${t.id}',value:'${v}'})`)).join("")}</div><div class="chips">${[
         2000, 3000,
       ]
         .map((n) => {
@@ -219,7 +239,7 @@ ${
           );
           return action(
             (undo ? "撤銷" : "扣 ") + fmt(n),
-            `command('${undo ? "undo" : "penalty"}',{teamId:'${t.id}',kind:'penalty${n}'})`,
+            `runAdminAction('${undo ? "undo" : "penalty"}',{teamId:'${t.id}',kind:'penalty${n}'})`,
             "danger",
           );
         })
@@ -316,6 +336,16 @@ function review(i) {
   const g = groups[i],
     s = station(g.stationId),
     t = team(g.teamId);
+  if (s.id === "tung") {
+    modal(
+      "<h2>桐花平台 · " +
+        esc(t.name) +
+        "</h2><p>已自動加 500 分</p>" +
+        evidence(g),
+    );
+    loadPhotos($("#panel"));
+    return;
+  }
   const guide = {
     s1: "廟門方位、石獅數量。答對 0／1／2 題給 1500／1750／2000。",
     s2: "全隊箭頭與風向是否一致",
@@ -336,7 +366,7 @@ function review(i) {
   loadPhotos($("#panel"));
   window.grade = (redo) => {
     if (!redo && !$("#score").value) return toast("請填分數");
-    command(redo ? "redo" : "review", {
+    runAdminAction(redo ? "redo" : "review", {
       teamId: t.id,
       stationId: s.id,
       points: Number($("#score").value),
@@ -347,10 +377,10 @@ function review(i) {
 }
 function notice() {
   modal(
-    `<h2>編輯公告</h2><textarea maxlength="300" id="message">${esc(state.notice)}</textarea><button class="primary wide" onclick="command('notice',{value:document.querySelector('#message').value})">發布（留白清除）</button>`,
+    `<h2>編輯公告</h2><textarea maxlength="300" id="message">${esc(state.notice)}</textarea><button class="primary wide" onclick="runAdminAction('notice',{value:document.querySelector('#message').value})">發布（留白清除）</button>`,
   );
 }
-async function command(command, params = {}) {
+async function runAdminAction(command, params = {}) {
   if (busy) return;
   if (command === "reset") {
     params.confirm = prompt("輸入「重置活動」清除本場成績與紀錄");
@@ -361,7 +391,11 @@ async function command(command, params = {}) {
         names[command],
         team(params.teamId)?.name,
         station(params.stationId)?.name,
-        params.value,
+        command === "branches"
+          ? params.value
+            ? "立即關閉全部隱藏支線"
+            : "重新開放全部隱藏支線"
+          : params.value,
         params.kind?.slice(7),
         command === "review" ? params.points + " 分" : "",
       ]
@@ -372,7 +406,12 @@ async function command(command, params = {}) {
     return;
   busy = true;
   try {
-    await api({ action: "admin", command, ...params });
+    toast("正在更新，請稍候…");
+    await api({
+      action: command === "branches" ? "branches" : "admin",
+      command,
+      ...params,
+    });
     if (command === "reset") return logout();
     closePanel();
     await refresh();
