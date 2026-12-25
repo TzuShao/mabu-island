@@ -9,9 +9,11 @@ const quality = () => localStorage.quality || "精緻",
   pixelRatio = () => (quality() === "省電" ? 1 : Math.min(devicePixelRatio, 2)),
   is3D = () => quality() !== "2D" && !islandFailed;
 const station = (id) =>
-    id === "tung"
-      ? { id, name: "桐花平台" }
-      : state.stations.find((s) => s.id === id),
+    id === "hub"
+      ? { id, name: "鏡面池" }
+      : id === "tung"
+        ? { id, name: "桐花平台" }
+        : state.stations.find((s) => s.id === id),
   check = (id) => state.checkins.find((c) => c.stationId === id),
   mine = (id) => state.submissions.filter((q) => q.stationId === id);
 const hiddenUnlocked = (s) => !s.locked,
@@ -77,6 +79,9 @@ function render(prev) {
   $("#notice").textContent = [
     state.rain ? "雨備中，請勿進入步道。" : "",
     state.notice,
+    boardUnread()
+      ? state.board.at(-1).name + " 公告 · " + state.board.at(-1).detail
+      : "",
     state.timer.status === "running" && remaining() < 1200
       ? "請準備返回鏡面池集合。"
       : "",
@@ -109,6 +114,7 @@ function render(prev) {
       .join("");
     lastPage = page;
   }
+  markHints();
   if (!page) {
     portrait = matchMedia("(orientation: portrait)").matches;
     $("#quality").textContent = islandFailed ? "2D" : quality();
@@ -123,8 +129,9 @@ function render(prev) {
   let html = "";
   if (page === 1)
     html =
-      `<small>FIELD NOTES　/　${done.length} 關完成</small><h2>任務手冊</h2><div class="chips"><button onclick="openSheet('hub')">集合 · 鏡面池</button><button onclick="openSheet('tung')">驚喜 · 桐花平台 ${check("tung") ? "✓ 已得 500 分" : "+500"}</button></div>` +
-      stations
+      `<small>FIELD NOTES　/　${done.length} 關完成</small><h2>任務手冊</h2><div class="chips"><button onclick="openSheet('hub')">集合 · 鏡面池 <small>${check("hub") ? "✓ 已得 500 分" : "+500"}</small></button><button onclick="openSheet('tung')">驚喜 · 桐花平台 <small>${bonusStatus()}</small></button></div>` +
+      [...stations]
+        .sort((a, b) => priority(a) - priority(b))
         .map(
           (s) =>
             `<button class="station" onclick="openSheet('${s.id}')"><div>${esc(s.name)}<small>${s.kind} · ${check(s.id) ? "已得 " + fmt(check(s.id).arrival + check(s.id).task) : "最高 " + fmt(s.arrivalPoints + s.taskMax)} 分</small></div>${tag(s)}</button>`,
@@ -142,8 +149,8 @@ function render(prev) {
   if (page === 3)
     html = `<div class="passport"><small>新竹慈少班　/　探索護照</small><h2>${me.icon} ${esc(me.name)}</h2><strong>${fmt(me.score)}</strong> 分<div class="stamps">${stations.map((s, i) => `<span class="${done.includes(s) ? "won" : ""}">${done.includes(s) ? "✓" : i + 1}</span>`).join("")}</div>已完成 ${done.length} 關 · ${main === 7 ? "主線全制霸" : done.length >= 3 ? "山林探索家" : "初登島嶼"}</div>
 ${state.ranking ? "<h2>冒險成果</h2>" + state.ranking.map((t, i) => `<div class="station">${i + 1}　${esc(t.name)} <b>${fmt(t.score)}</b></div>`).join("") + '<button onclick="souvenir()">下載紀念卡</button>' : ""}
-<h3>積分明細</h3>${state.checkins.map((c) => `<div class="station">${esc(station(c.stationId)?.name || "遲到扣分")}<small>${fmt(c.arrival)} ${c.arrival > 0 ? "+ " + fmt(c.task) : ""}</small></div>`).join("") || "尚未打卡"}
-<div class="chips"><button onclick="help()">活動與求助</button><button class="chatShortcut" onclick="openChat()">呼叫阿凡達</button><button onclick="sound()">音效 ${localStorage.sound === "on" ? "開" : "關"}</button><button onclick="if(confirm('確定登出？未送出的資料需登入原隊伍才會續傳。'))logout()">登出</button></div>`;
+<h3>積分明細</h3>${state.checkins.map((c) => `<div class="station">${esc(station(c.stationId)?.name || "遲到扣分")}<small>${fmt(c.arrival + c.task)} 分</small></div>`).join("") || "尚未打卡"}
+<div class="chips"><button onclick="help()">活動與求助</button><button class="chatShortcut" onclick="openChat()">公告/呼叫</button><button onclick="sound()">音效 ${localStorage.sound === "on" ? "開" : "關"}</button><button onclick="if(confirm('確定登出？未送出的資料需登入原隊伍才會續傳。'))logout()">登出</button></div>`;
   $("#content").innerHTML = '<div class="book">' + html + "</div>";
 }
 function setQuality() {
@@ -207,11 +214,7 @@ function openSheet(id) {
   taskId = id;
   photos = [];
   if (id === "tung") return bonusPanel();
-  const landmark = LANDMARK_INFO[id];
-  if (landmark)
-    return modal(
-      `<h2>${landmark.title}</h2><p>${landmark.desc}</p>${landmark.safety}`,
-    );
+  if (id === "hub") return hubPanel();
   const s = station(id),
     tc = s.task || TASK_CONTENT[id],
     subs = mine(id),
@@ -229,17 +232,16 @@ function openSheet(id) {
   html += `<div class="passport"><small>到站 +${fmt(s.arrivalPoints)}　任務最高 ${fmt(s.taskMax)}</small><h3>${esc(tc.taskTitle)}</h3>${esc(tc.taskDesc)}</div>${tc.safety ? '<p class="warning">' + esc(tc.safety) + "</p>" : ""}`;
   if (last?.feedback) html += "<p>關主回覆　" + esc(last.feedback) + "</p>";
   if (check(id))
-    html += `<p>✓ 已打卡　任務分 ${fmt(check(id).task)} / ${fmt(s.taskMax)}</p>`;
+    html += `<div class="arrived">✓ 已打卡 +${fmt(check(id).arrival)} 分 · ${progress(s)}<br>${progress(s) === "完成" ? "任務分 " + fmt(check(id).task) + " / " + fmt(s.taskMax) : progress(s) === "待審核" ? "已送達，關主審核後更新分數。" : id === "h3" ? "請向現場關主報到。" : "請在下方完成任務並繳交。"}</div>`;
   if (!allowed(id)) return modal(html + "目前未開放打卡和繳交");
   if (!check(id))
     return modal(
       html +
         `<form onsubmit="arrive(event)"><label>現場代碼 · 5 碼英數<input required id="arrival" maxlength="5" pattern="[A-Za-z0-9]{5}" autocapitalize="characters" autocomplete="off"></label><button type="submit" class="primary wide">到站打卡</button></form>${scanControls()}`,
     );
-  if (tc.submitType === "host") return modal(html + "請向現場關主報到。");
+  if (tc.submitType === "host") return modal(html);
   if (pending.some((q) => q.stationId === id)) return queuePanel();
-  if (!["s4", "s6"].includes(id) && progress(s) === "完成")
-    return modal(html + "✓ 任務完成");
+  if (["完成", "待審核"].includes(progress(s))) return modal(html);
   let values = JSON.parse(localStorage.getItem(draftKey()) || "[]"),
     q = tc.questions;
   if (q?.type === "ordering") {
@@ -354,25 +356,102 @@ async function submitTask() {
     b.disabled = false;
   }
 }
-async function arrive(e) {
+const priority = (s) => ({ s6: 1, s7: 2, s1: 3 })[s.id] || 4;
+function bonusStatus() {
+  const ck = check("tung"),
+    p = progress(station("tung"));
+  return p === "完成"
+    ? "✓ 已得 " + (ck.arrival + ck.task) + " 分"
+    : p === "未到站"
+      ? "最高 500 分"
+      : p;
+}
+function markHints() {
+  const button = $("nav button:nth-child(3)");
+  const key = "hints-" + state.epoch + "-" + myTeamId;
+  const open = state.hints
+    .map((h, i) => (h.unlocked ? String(i) : ""))
+    .filter(Boolean);
+  if (page === 2) localStorage.setItem(key, open.join(","));
+  const seen = (localStorage.getItem(key) || "").split(",");
+  const count = open.filter((k) => !seen.includes(k)).length;
+  button.classList.toggle("fresh", count > 0);
+  button.dataset.count = count;
+  button.setAttribute(
+    "aria-label",
+    count ? "提示，有 " + count + " 則新線索" : "提示",
+  );
+}
+function hubPanel() {
+  const lines = [
+    "這裡是起點，也是中午的集合點。",
+    "11:30 闖關活動結束，所有小隊必須回到鏡面池集合。",
+    "11:00 阿凡達會先關閉隱藏支線，請各小隊把握時間，用智慧獲取高分！",
+    "水域區不可下水，步道段請小心慢行。探索地圖遇到問題，可詢問隊輔或透過「公告/呼叫」聯絡阿凡達。",
+    "打卡傳輸約為5秒鐘，即可收到分數。闖關任務繳交後，需要關主(阿凡達)審核後，才會更新您的分數 !",
+  ];
+  const test = check("hub")
+    ? '<div class="arrived">✓ 全隊已確認 · 已得 500 分</div>'
+    : state.timer.status === "not_started" || allowed("hub")
+      ? `<form class="ack" onsubmit="arrive(event,true)"><label>整組是否瞭解上述活動事項?<br>輸入「Yes」即可+500分 !<input id="arrival" autocomplete="off" placeholder="Yes" required></label><button type="submit" class="primary wide">全隊確認 · +500 分</button></form>`
+      : "目前未開放確認。";
+  modal(
+    `<h2>集合 · 鏡面池</h2><ol type="A" class="brief">${lines.map((x) => "<li>" + x + "</li>").join("")}</ol><button class="wide chatShortcut" onclick="openChat()">公告/呼叫</button>${test}`,
+  );
+}
+async function arrive(e, ack = false) {
   e.preventDefault();
   stopScan();
-  const b = e.target.querySelector("button[type=submit]"),
-    id = taskId;
-  b.disabled = true;
+  const form = e.target,
+    id = ack ? "hub" : taskId,
+    code = $("#arrival").value.trim();
+  if (ack && !/^yes$/i.test(code)) return toast("請全隊確認後輸入 Yes");
+  const marker = document.createElement("div");
+  marker.className = "transmitting";
+  marker.setAttribute("role", "status");
+  marker.innerHTML = `<div class="spinner"></div><strong>${ack ? "確認傳送中" : "打卡傳送中"}</strong><p>請稍等，${ack ? "正在確認加分" : "任務畫面即將開啟"}…</p><small>約需 5 秒，請勿重複送出。</small>`;
+  form.replaceWith(marker);
+  const controls = [];
+  while (marker.nextElementSibling)
+    controls.push(marker.parentNode.removeChild(marker.nextElementSibling));
+  marker.scrollIntoView({ block: "nearest" });
   try {
-    await api({
-      action: "checkin",
-      stationId: id,
-      code: $("#arrival").value.trim(),
-      requestId: crypto.randomUUID(),
-    });
-    await refresh();
-    if (taskId === id && $("#dialog").open) openSheet(id);
+    const r = await api(
+      ack
+        ? { action: "ack", answer: code }
+        : {
+            action: "checkin",
+            stationId: id,
+            code,
+            requestId: crypto.randomUUID(),
+          },
+    );
+    ++serial;
+    const points = r.points || (ack ? 500 : station(id).arrivalPoints);
+    const fresh = !check(id);
+    if (fresh) {
+      state.checkins.push({
+        teamId: myTeamId,
+        stationId: id,
+        arrival: points,
+        task: 0,
+        time: new Date().toISOString(),
+      });
+      me.score += points;
+    }
+    render(state);
+    if (marker.isConnected && $("#dialog").open) openSheet(id);
+    if (fresh && !r.already) celebrate(points);
+    refresh();
   } catch (err) {
-    toast(err.message);
-  } finally {
-    b.disabled = false;
+    if (!marker.isConnected || !$("#dialog").open) return;
+    marker.replaceWith(form, ...controls);
+    toast(
+      err.permanent
+        ? err.message
+        : "尚未確認送達，請檢查網路後重試。同一關不會重複計分。",
+    );
+    $("#arrival").focus();
   }
 }
 document.addEventListener("pointerdown", () => {
@@ -403,15 +482,16 @@ function chime() {
 function celebrate(n) {
   chime();
   if (localStorage.sound === "on") navigator.vibrate?.(40);
-  toast("探索成功　+" + fmt(n) + " 分");
+  if (!($("#dialog").open && $("#panel .arrived")))
+    toast("探索成功　+" + fmt(n) + " 分");
   if (matchMedia("(prefers-reduced-motion:reduce)").matches) return;
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 56; i++) {
     const el = document.createElement("span");
     el.className = "burst";
-    el.textContent = "✦";
-    el.style.cssText = `--x:${Math.cos(i * 2) * 150}px;--y:${Math.sin(i * 2) * 175}px`;
-    ($("#dialog").open ? $("#panel") : document.body).append(el);
-    setTimeout(() => el.remove(), 1200);
+    el.textContent = ["✦", "★", "▰", "✧"][i % 4];
+    el.style.cssText = `--x:${Math.cos(i * 2) * (115 + (i % 7) * 34)}px;--y:${Math.sin(i * 2) * (150 + (i % 9) * 34)}px;color:${["#f5a915", "#ff7057", "#18b79e", "#ffc43d", "#8e76ef"][i % 5]};font-size:${18 + (i % 6) * 5}px;animation-delay:${(i % 8) * 32}ms`;
+    ($("#dialog").open ? $("#dialog") : document.body).append(el);
+    setTimeout(() => el.remove(), 2000);
   }
 }
 function souvenir() {

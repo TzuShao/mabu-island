@@ -8,6 +8,8 @@ const sections = [
   "活動設定",
 ];
 const names = {
+  duration: "設定總分鐘數",
+  broadcast: "小隊公告",
   branches: "調整隱藏支線",
   start: "開始",
   pause: "暫停",
@@ -33,7 +35,10 @@ let page = 0,
   busy = false,
   revision = 0;
 const team = (id) => state.teams.find((t) => t.id === id),
-  station = (id) => state.stations.find((s) => s.id === id),
+  station = (id) =>
+    id === "hub"
+      ? { id, name: "鏡面池" }
+      : state.stations.find((s) => s.id === id),
   group = (t, s) => groups.find((g) => g.teamId === t && g.stationId === s);
 const statusName = {
   pending: "待審核",
@@ -59,7 +64,7 @@ function render() {
       .filter((t) => t.activatedAt)
       .sort((a, b) => b.score - a.score);
   groups = checkins
-    .filter((c) => station(c.stationId))
+    .filter((c) => c.stationId !== "hub" && station(c.stationId))
     .map((c, i) => {
       const items = submissions.filter(
           (r) => r.team_id === c.teamId && r.station_id === c.stationId,
@@ -111,8 +116,11 @@ function render() {
                   (g
                     ? action(
                         ["auto", "graded"].includes(g.status)
-                          ? fmt(g.stationId === "tung" ? g.arrival : g.task) +
-                              " 分"
+                          ? fmt(
+                              g.stationId === "tung"
+                                ? g.arrival + g.task
+                                : g.task,
+                            ) + " 分"
                           : statusName[g.status],
                         "review(" + g.i + ")",
                       )
@@ -195,7 +203,7 @@ function render() {
       buffer: ["finish", "publish"],
       published: [],
     };
-    html = `<div class="card"><small>${phases[timer.status]}</small><h2>活動流程</h2><div class="chips">${commands[timer.status].map((c) => action(names[c], `runAdminAction('${c}')`, "primary")).join("")}</div><p>倒數歸零會停止一般闖關。開放發表後，只能在環形劇場打卡。</p></div>
+    html = `<div class="card"><small>${phases[timer.status]}</small><h2>活動流程</h2><div class="between"><b>倒數總長 ${timer.durationSec / 60} 分鐘</b>${["not_started", "running", "paused"].includes(timer.status) ? action("調整時間", "editDuration()") : ""}</div><div class="chips">${commands[timer.status].map((c) => action(names[c], `runAdminAction('${c}')`, "primary")).join("")}</div><p>倒數歸零會停止一般闖關。開放發表後，只能在環形劇場打卡。</p></div>
 <div class="card"><h3>全體公告</h3><p>${esc(state.notice || "尚無公告")}</p>${action("編輯公告", "notice()")}</div>
 <div class="card"><h3>雨天備案</h3><p>關閉兩個步道站，直接開放環形劇場。草原替代任務由現場關主安排。</p>${action(state.rain ? "恢復晴天模式" : "啟用雨備", `runAdminAction('rain',{value:${!state.rain}})`)}</div>
 <div class="card"><h3>資料管理</h3><p>重置前會複製整份試算表。原照片及操作紀錄保留，所有人需要重新登入。</p>${action("重置活動", `runAdminAction('reset')`, "danger")}</div>`;
@@ -336,7 +344,7 @@ function review(i) {
   const g = groups[i],
     s = station(g.stationId),
     t = team(g.teamId);
-  if (s.id === "tung") {
+  if (s.id === "tung" && g.arrival) {
     modal(
       "<h2>桐花平台 · " +
         esc(t.name) +
@@ -347,21 +355,24 @@ function review(i) {
     return;
   }
   const guide = {
+    tung: "確認腳踏車雕像與比讚手勢，符合即可給 500 分。",
     s1: "廟門方位、石獅數量。答對 0／1／2 題給 1500／1750／2000。",
     s2: "全隊箭頭與風向是否一致",
     s3: "至少兩件石雕，每張至少兩人入鏡",
-    s4: "排序自動判分，重交取高分",
+    s4: "依排序正確位置數試算，請確認分數",
     s5: "山、河、港口與隊旗，俯拍作品",
-    s6: "方位自動判分，重交取高分",
+    s6: "依方位答案試算，請確認分數",
     s7: "水色、植物、生物、垃圾、健康評分與理由，附愛心合照",
     h1: "全隊敲鐘合照",
     h2: "林相照片與文字特徵描述",
     h3: "現場 30 秒團隊發表",
   };
-  modal(`<small>${esc(t.name)}　${statusName[g.status]}</small><h2>${esc(s.name)}</h2><p class="warning">${guide[s.id]}</p>${evidence(g)}
+  const suggestion =
+    ["s4", "s6"].includes(s.id) && g.status === "pending" ? g.last?.score : "";
+  modal(`<small>${esc(t.name)}　${statusName[g.status]}</small><h2>${esc(s.name)}</h2><p class="warning">${guide[s.id]}${suggestion ? " · 系統建議 " + fmt(suggestion) + " 分，確認後才入分" : ""}</p>${evidence(g)}
 <label>關主評語<input maxlength="300" id="feedback" value="${esc(g.last?.feedback)}"></label>
-<label>該站任務總分（最高 ${s.taskMax}）<input id="score" type="number" min="0" max="${s.taskMax}" value="${g.task || ""}"></label>
-<div class="chips">${[1500, 1750, s.taskMax].map((n) => action(n, `document.querySelector('#score').value=${n}`)).join("")}</div>
+<label>該站任務總分（最高 ${s.taskMax}）<input id="score" type="number" min="0" max="${s.taskMax}" value="${suggestion || g.task || ""}"></label>
+<div class="chips">${(s.id === "tung" ? [0, 500] : [1500, 1750, s.taskMax]).map((n) => action(n, `document.querySelector('#score').value=${n}`)).join("")}</div>
 <div class="chips">${s.id === "h3" ? "" : action("要求補交", "grade(true)")}${action("確認給分", "grade(false)", "primary")}</div>`);
   loadPhotos($("#panel"));
   window.grade = (redo) => {
@@ -373,6 +384,15 @@ function review(i) {
       version: g.version,
       feedback: $("#feedback").value,
     });
+  };
+}
+function editDuration() {
+  modal(
+    `<h2>調整倒數時間</h2><form id="setDuration"><label>活動總長（分鐘）<input required type="number" min="1" max="1440" step="1" id="duration" value="${state.timer.durationSec / 60}"></label><p>保留已用時間，暫停時間不計。若總長短於已用時間，倒數將直接歸零。</p><p class="warning">手冊集合時間與支線關閉由關主另行安排，調整後請同步公告。</p><button class="primary wide">儲存時間</button></form>`,
+  );
+  $("#setDuration").onsubmit = (e) => {
+    e.preventDefault();
+    runAdminAction("duration", { value: Number($("#duration").value) });
   };
 }
 function notice() {
@@ -424,10 +444,12 @@ async function runAdminAction(command, params = {}) {
 }
 function downloadCSV() {
   const rows = [
-    ["隊伍", "總分", ...state.stations.map((s) => s.name), "扣分"],
+    ["隊伍", "總分", "鏡面池", ...state.stations.map((s) => s.name), "扣分"],
     ...state.teams.map((t) => [
       t.name,
       t.score,
+      state.checkins.find((c) => c.teamId === t.id && c.stationId === "hub")
+        ?.arrival || 0,
       ...state.stations.map((s) => {
         let g = group(t.id, s.id);
         return g ? g.arrival + g.task : 0;

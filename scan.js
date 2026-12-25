@@ -102,15 +102,23 @@ async function scanLive() {
 }
 function bonusPanel() {
   const q = TASK_CONTENT.tung;
-  const head = `<small>驚喜任務 · 桐花平台</small><h2>${q.taskTitle}</h2><p>${q.taskDesc}</p>`;
-  if (check("tung"))
-    return modal(head + '<div class="passport">✓ 已完成　+500 分</div>');
-  if (!state.messages) return modal(head + "等候後端更新中，請先保存照片。");
+  const last = mine("tung").at(-1),
+    ck = check("tung");
+  const head = `<small>驚喜任務 · 桐花平台</small><h2>${q.taskTitle}</h2><p>${q.taskDesc}</p>${last?.feedback ? "<p class='warning'>關主回覆　" + esc(last.feedback) + "</p>" : ""}`;
   if (pending.some((q) => q.stationId === "tung")) return queuePanel();
+  if (last?.status === "pending")
+    return modal(head + '<div class="passport">✓ 已收到合照 · 待審核</div>');
+  if (ck && last && last.status !== "redo")
+    return modal(
+      head +
+        '<div class="passport">✓ 已完成　+' +
+        (ck.arrival + ck.task) +
+        " 分</div>",
+    );
   if (state.timer.status !== "not_started" && !allowed("tung"))
-    return modal(head + "本任務尚未開放或已結束。");
+    return modal(head + "本任務暫停或已結束。");
   modal(
     head +
-      `<label>比讚合照<input type="file" accept="image/*" onchange="photos=[];preview();choosePhotos(this)"></label><div id="photos" class="chips"></div><button id="send" class="primary wide" onclick="submitTask()">上傳合照 · +500 分</button><p>每隊限領一次，不計入主線或支線關數。</p>`,
+      `<label>比讚合照<input type="file" accept="image/*" onchange="photos=[];preview();choosePhotos(this)"></label><div id="photos" class="chips"></div><button id="send" class="primary wide" onclick="submitTask()">${last ? "補交" : "上傳"}合照，送交審核</button><p>每隊限領一次，不計入主線或支線關數。</p>`,
   );
 }

@@ -1,17 +1,9 @@
-const LANDMARK_INFO = {
-  hub: {
-    title: "集合點・鏡面池",
-    desc: "這裡是出發點，也是中午的集合點。",
-    safety:
-      '<ol><li>11:30 闖關結束，所有小隊必須回到鏡面池。</li><li>11:00 阿凡達會先關閉隱藏支線。把握時間，善用智慧拿高分！</li><li>水域禁止下水，步道請小心慢行。</li><li>探索地圖遇到問題，請詢問隊輔或呼叫阿凡達。</li></ol><button class="primary wide" onclick="openChat()">呼叫阿凡達</button>',
-  },
-};
 const TASK_CONTENT = {
   tung: {
     submitType: "photo",
     taskTitle: "找到腳踏車！",
     taskDesc:
-      "找到桐花平台的「腳踏車」雕像，和它一起比讚拍照。上傳成功，小隊先得 500 分！",
+      "找到桐花平台的「腳踏車」雕像，和它一起比讚拍照。上傳合照後由阿凡達審核，最高可得 500 分！",
   },
   s1: {
     taskTitle: "廟宇偵探",
@@ -41,7 +33,7 @@ const TASK_CONTENT = {
     submitType: "photo",
     safety: "",
     taskDesc:
-      "「米拉 Mira」西文是「看見」。草原有三件石雕，至少拍攝兩件，每張照片至少 2 人入鏡，可多次上傳。",
+      "「米拉 Mira」西文是「看見」。草原有三件石雕，至少拍攝兩件，每張照片至少 2 人入鏡，請一次選取至少兩張照片。",
   },
   s4: {
     taskTitle: "靜思語排序",
