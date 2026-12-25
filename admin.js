@@ -1,0 +1,421 @@
+const sections = [
+  "活動總覽",
+  "任務審核",
+  "隊伍管理",
+  "關卡管理",
+  "照片中心",
+  "計分紀錄",
+  "活動設定",
+];
+const names = {
+  start: "開始",
+  pause: "暫停",
+  resume: "繼續",
+  finish: "結束闖關",
+  buffer: "開放發表",
+  publish: "公布成績",
+  reset: "重置活動",
+  notice: "公告",
+  rain: "雨備",
+  closed: "關卡調整",
+  trail: "步道登記",
+  review: "評分",
+  redo: "補交",
+  penalty: "扣分",
+  undo: "撤銷扣分",
+};
+let page = 0,
+  groups = [],
+  filterTeam = "",
+  filterStation = "",
+  filterStatus = "pending",
+  busy = false,
+  revision = 0;
+const team = (id) => state.teams.find((t) => t.id === id),
+  station = (id) => state.stations.find((s) => s.id === id),
+  group = (t, s) => groups.find((g) => g.teamId === t && g.stationId === s);
+const statusName = {
+  pending: "待審核",
+  auto: "自動評分",
+  graded: "已評分",
+  redo: "需補交",
+  empty: "待繳交",
+};
+function go(i) {
+  page = i;
+  revision++;
+  render();
+  window.scrollTo(0, 0);
+}
+function selectFilter(key, list, selected, title) {
+  return `<select aria-label="${title}" onchange="${key}=this.value;render()"><option value="">${title}</option>${list.map(([k, v]) => `<option value="${k}" ${selected === k ? "selected" : ""}>${esc(v)}</option>`).join("")}</select>`;
+}
+const action = (title, js, cls = "") =>
+  `<button class="${cls}" onclick="${js}">${title}</button>`;
+function render() {
+  const { teams, stations, checkins, submissions, timer } = state,
+    active = teams
+      .filter((t) => t.activatedAt)
+      .sort((a, b) => b.score - a.score);
+  groups = checkins
+    .filter((c) => station(c.stationId))
+    .map((c, i) => {
+      const items = submissions.filter(
+          (r) => r.team_id === c.teamId && r.station_id === c.stationId,
+        ),
+        last = items.at(-1);
+      return {
+        ...c,
+        i,
+        items,
+        last,
+        status: last?.status || (c.stationId === "h3" ? "pending" : "empty"),
+        version: items.length + "-" + (last?.revision || "") + "-" + c.task,
+      };
+    });
+  $("nav").innerHTML = sections
+    .map((x, i) => action(x, `go(${i})`, page === i ? "active" : ""))
+    .join("");
+  $("#heading").textContent = sections[page];
+  let html = "",
+    count = groups.filter((g) => g.status === "pending").length;
+  if (!page) {
+    html =
+      '<div class="stats">' +
+      [
+        ["活動階段", phases[timer.status]],
+        ["已啟用隊伍", active.length + " 隊"],
+        ["待審核", count + " 關"],
+        ["累計打卡", groups.length + " 次"],
+      ]
+        .map(
+          ([a, b]) =>
+            `<div class="stat"><small>${a}</small><strong>${b}</strong></div>`,
+        )
+        .join("") +
+      "</div>";
+    html +=
+      `<div class="between"><h2>小隊動態</h2><button class="primary" onclick="filterStatus='pending';filterTeam=filterStation='';go(1)">前往審核 →</button></div><div class="grid">${active.map((t) => teamCard(t)).join("") || "等待小隊登入"}</div>
+<div class="card"><h3>闖關進度</h3><div class="scroll"><table><thead><tr><th>小隊</th>${stations.map((s) => "<th>" + esc(s.name) + "</th>").join("")}</tr></thead><tbody>${active
+        .map(
+          (t) =>
+            `<tr><td>${esc(t.name)}</td>${stations
+              .map((s) => {
+                const g = group(t.id, s.id);
+                return (
+                  "<td>" +
+                  (g
+                    ? action(
+                        ["auto", "graded"].includes(g.status)
+                          ? fmt(g.task) + " 分"
+                          : statusName[g.status],
+                        "review(" + g.i + ")",
+                      )
+                    : "—") +
+                  "</td>"
+                );
+              })
+              .join("")}</tr>`,
+        )
+        .join("")}</tbody></table></div></div><h3>最近動態</h3>` +
+      events().slice(0, 7).join("");
+  }
+  if (page === 1 || page === 4) {
+    html =
+      '<div class="row">' +
+      selectFilter(
+        "filterTeam",
+        teams.map((t) => [t.id, t.name]),
+        filterTeam,
+        "所有隊伍",
+      ) +
+      selectFilter(
+        "filterStation",
+        stations.map((t) => [t.id, t.name]),
+        filterStation,
+        "所有關卡",
+      ) +
+      (page === 1
+        ? selectFilter(
+            "filterStatus",
+            Object.entries(statusName),
+            filterStatus,
+            "全部狀態",
+          )
+        : "") +
+      "</div>";
+    const shown = groups.filter(
+      (g) =>
+        (!filterTeam || g.teamId === filterTeam) &&
+        (!filterStation || filterStation === g.stationId) &&
+        (page === 4
+          ? g.items.some((x) => x.file_id)
+          : !filterStatus || g.status === filterStatus),
+    );
+    html +=
+      '<div class="grid">' +
+      (shown
+        .map(
+          (g) =>
+            `<div class="card"><small>${time(g.last?.timestamp || g.time)}　${statusName[g.status]}</small><h3>${esc(team(g.teamId).name)} · ${esc(station(g.stationId).name)}</h3>${evidence(g)}${action("查看與評分 →", "review(" + g.i + ")", "wide")}</div>`,
+        )
+        .join("") || '<div class="card">目前沒有符合條件的紀錄。</div>') +
+      "</div>";
+  }
+  if (page === 2)
+    html =
+      '<div class="grid">' +
+      teams.map((t) => teamCard(t, true)).join("") +
+      "</div>";
+  if (page === 3)
+    html =
+      '<div class="grid">' +
+      stations
+        .map(
+          (s) =>
+            `<div class="card"><small>${s.kind}　${groups.filter((g) => g.stationId === s.id).length} 隊打卡</small><h3>${esc(s.name)}</h3><p>到站 ${fmt(s.arrivalPoints)}　任務 ${fmt(s.taskMax)}</p>${action(state.closed.includes(s.id) ? "恢復開放" : "關閉此站", `command('closed',{stationId:'${s.id}',value:${!state.closed.includes(s.id)}})`)}</div>`,
+        )
+        .join("") +
+      "</div>";
+  if (page === 5)
+    html =
+      action("匯出成績 CSV", "downloadCSV()", "primary") + events().join("");
+  if (page === 6) {
+    const commands = {
+      not_started: ["start"],
+      running: ["pause", "buffer", "finish"],
+      paused: ["resume", "buffer", "finish"],
+      finished: ["buffer", "publish"],
+      buffer: ["finish", "publish"],
+      published: [],
+    };
+    html = `<div class="card"><small>${phases[timer.status]}</small><h2>活動流程</h2><div class="chips">${commands[timer.status].map((c) => action(names[c], `command('${c}')`, "primary")).join("")}</div><p>倒數歸零會停止一般闖關。開放發表後，只能在環形劇場打卡。</p></div>
+<div class="card"><h3>全體公告</h3><p>${esc(state.notice || "尚無公告")}</p>${action("編輯公告", "notice()")}</div>
+<div class="card"><h3>雨天備案</h3><p>關閉兩個步道站，直接開放環形劇場。草原替代任務由現場關主安排。</p>${action(state.rain ? "恢復晴天模式" : "啟用雨備", `command('rain',{value:${!state.rain}})`)}</div>
+<div class="card"><h3>資料管理</h3><p>重置前會複製整份試算表。原照片及操作紀錄保留，所有人需要重新登入。</p>${action("重置活動", `command('reset')`, "danger")}</div>`;
+  }
+  const scroll = $(".scroll")?.scrollLeft || 0,
+    nav = $("nav");
+  $("#content").innerHTML = html;
+  if ($(".scroll")) $(".scroll").scrollLeft = scroll;
+  loadPhotos($("#content"));
+  tick();
+}
+function teamCard(t, detail = false) {
+  const own = groups.filter((g) => g.teamId === t.id),
+    last = own.at(-1),
+    trail = state.trail[t.id];
+  return `<div class="card" style="border-top:4px solid ${esc(t.color)}"><div class="between"><b>${t.icon} ${esc(t.name)}</b><strong class="big">${fmt(t.score)}</strong></div><progress value="${own.length}" max="10"></progress><small>${own.length} / 10 站　${last ? esc(station(last.stationId).name) + " " + time(last.time) : t.activatedAt ? "已登入" : "尚未啟用"}</small>
+${last && state.timer.status === "running" && Date.now() - Date.parse(last.time) > 1800000 ? '<p class="warning">已超過 30 分鐘未打卡</p>' : ""}
+${trail ? "<p>步道 · " + esc(trail.status) + " " + time(trail.time) + "</p>" : ""}
+${
+  detail
+    ? `<div class="chips">${["進入", "返回"].map((v) => action("步道" + v, `command('trail',{teamId:'${t.id}',value:'${v}'})`)).join("")}</div><div class="chips">${[
+        2000, 3000,
+      ]
+        .map((n) => {
+          const undo = state.checkins.some(
+            (c) => c.teamId === t.id && c.stationId === "penalty" + n,
+          );
+          return action(
+            (undo ? "撤銷" : "扣 ") + fmt(n),
+            `command('${undo ? "undo" : "penalty"}',{teamId:'${t.id}',kind:'penalty${n}'})`,
+            "danger",
+          );
+        })
+        .join(
+          "",
+        )}</div>${action("查看任務", `filterTeam='${t.id}';filterStation=filterStatus='';go(1)`, "wide")}`
+    : ""
+}</div>`;
+}
+function events() {
+  return [
+    ...state.checkins.map((c) => [
+      c.time,
+      team(c.teamId)?.name,
+      station(c.stationId)?.name || "遲到",
+      "到站 " + c.arrival,
+    ]),
+    ...state.submissions.map((r) => [
+      r.timestamp,
+      team(r.team_id)?.name,
+      station(r.station_id)?.name,
+      r.file_id
+        ? "上傳照片"
+        : r.type === "host"
+          ? "現場評分"
+          : r.status === "auto"
+            ? "自動評分 " + r.score
+            : "繳交答案",
+    ]),
+    ...state.history.map((r) => [
+      r.timestamp,
+      team(r.team)?.name,
+      station(r.station)?.name,
+      (names[r.event] || r.event) + " " + r.detail,
+    ]),
+  ]
+    .sort((a, b) => Date.parse(b[0]) - Date.parse(a[0]))
+    .map(
+      ([d, ...v]) =>
+        `<div class="station"><small>${time(d)}</small> ${esc(v.filter(Boolean).join(" · "))}</div>`,
+    );
+}
+function evidence(g) {
+  return (
+    g.items
+      .filter((r) => r.content)
+      .map((r) => {
+        let v = r.content;
+        try {
+          v = JSON.parse(v).join(" ／ ");
+        } catch {}
+        return "<p>" + esc(v) + "</p>";
+      })
+      .join("") +
+    '<div class="chips">' +
+    g.items
+      .filter((r) => r.file_id)
+      .map(
+        (r) =>
+          `<button data-photo="${esc(r.file_id)}" onclick="zoom(this.dataset.photo)">載入照片…</button>`,
+      )
+      .join("") +
+    "</div>"
+  );
+}
+const thumbs = new Map();
+async function loadPhotos(root) {
+  for (const el of root.querySelectorAll("[data-photo]")) {
+    if (!el.isConnected) return;
+    const id = el.dataset.photo;
+    try {
+      if (!thumbs.has(id))
+        thumbs.set(id, (await api({ action: "photo", id })).url);
+      el.innerHTML = `<img src="${thumbs.get(id)}" alt="放大照片">`;
+    } catch {
+      el.textContent = "點選重試";
+    }
+  }
+}
+async function zoom(id) {
+  try {
+    const url = (await api({ action: "photo", id, full: true })).url;
+    const el = document.createElement("dialog");
+    el.innerHTML = `<article><button class="close">×</button><img class="preview" src="${url}" alt="任務照片"></article>`;
+    document.body.append(el);
+    el.onclick = () => el.close();
+    el.onclose = () => el.remove();
+    el.showModal();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+function review(i) {
+  const g = groups[i],
+    s = station(g.stationId),
+    t = team(g.teamId);
+  const guide = {
+    s1: "廟門方位、石獅數量。答對 0／1／2 題給 1500／1750／2000。",
+    s2: "全隊箭頭與風向是否一致",
+    s3: "至少兩件石雕，每張至少兩人入鏡",
+    s4: "排序自動判分，重交取高分",
+    s5: "山、河、港口與隊旗，俯拍作品",
+    s6: "方位自動判分，重交取高分",
+    s7: "水色、植物、生物、垃圾、健康評分與理由，附愛心合照",
+    h1: "全隊敲鐘合照",
+    h2: "林相照片與文字特徵描述",
+    h3: "現場 30 秒團隊發表",
+  };
+  modal(`<small>${esc(t.name)}　${statusName[g.status]}</small><h2>${esc(s.name)}</h2><p class="warning">${guide[s.id]}</p>${evidence(g)}
+<label>關主評語<input maxlength="300" id="feedback" value="${esc(g.last?.feedback)}"></label>
+<label>該站任務總分（最高 ${s.taskMax}）<input id="score" type="number" min="0" max="${s.taskMax}" value="${g.task || ""}"></label>
+<div class="chips">${[1500, 1750, s.taskMax].map((n) => action(n, `document.querySelector('#score').value=${n}`)).join("")}</div>
+<div class="chips">${s.id === "h3" ? "" : action("要求補交", "grade(true)")}${action("確認給分", "grade(false)", "primary")}</div>`);
+  loadPhotos($("#panel"));
+  window.grade = (redo) => {
+    if (!redo && !$("#score").value) return toast("請填分數");
+    command(redo ? "redo" : "review", {
+      teamId: t.id,
+      stationId: s.id,
+      points: Number($("#score").value),
+      version: g.version,
+      feedback: $("#feedback").value,
+    });
+  };
+}
+function notice() {
+  modal(
+    `<h2>編輯公告</h2><textarea maxlength="300" id="message">${esc(state.notice)}</textarea><button class="primary wide" onclick="command('notice',{value:document.querySelector('#message').value})">發布（留白清除）</button>`,
+  );
+}
+async function command(command, params = {}) {
+  if (busy) return;
+  if (command === "reset") {
+    params.confirm = prompt("輸入「重置活動」清除本場成績與紀錄");
+    if (params.confirm !== "重置活動") return;
+  } else if (
+    !confirm(
+      [
+        names[command],
+        team(params.teamId)?.name,
+        station(params.stationId)?.name,
+        params.value,
+        params.kind?.slice(7),
+        command === "review" ? params.points + " 分" : "",
+      ]
+        .filter(Boolean)
+        .join(" · ") + "？",
+    )
+  )
+    return;
+  busy = true;
+  try {
+    await api({ action: "admin", command, ...params });
+    if (command === "reset") return logout();
+    closePanel();
+    await refresh();
+    toast("已更新");
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    busy = false;
+  }
+}
+function downloadCSV() {
+  const rows = [
+    ["隊伍", "總分", ...state.stations.map((s) => s.name), "扣分"],
+    ...state.teams.map((t) => [
+      t.name,
+      t.score,
+      ...state.stations.map((s) => {
+        let g = group(t.id, s.id);
+        return g ? g.arrival + g.task : 0;
+      }),
+      state.checkins
+        .filter((c) => c.teamId === t.id && c.arrival < 0)
+        .reduce((n, c) => n + c.arrival, 0),
+    ]),
+  ];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(
+    new Blob(
+      [
+        "\uFEFF" +
+          rows
+            .map((r) =>
+              r
+                .map((v) => '"' + String(v).replaceAll('"', '""') + '"')
+                .join(","),
+            )
+            .join("\n"),
+      ],
+      { type: "text/csv" },
+    ),
+  );
+  a.download = "麻布山林成績.csv";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+boot();

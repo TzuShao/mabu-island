@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#16483d" />
+    <title>麻布山林・活動管理中心</title>
+    <link rel="icon" href="icon.svg" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="theme.css" />
+  </head>
+  <body id="admin">
+    <div id="landing">
+      <section class="hero">
+        <div class="art"></div>
+        <div class="brand">
+          <img src="icon.svg" width="43" alt="" /> 麻布山林
+          <span> MABU ISLAND</span>
+        </div>
+      </section>
+      <section class="entry">
+        <form id="login">
+          <small>FIELD CONTROL　/　工作人員</small>
+          <h1>活動管理中心</h1>
+          <p>登入後查看隊伍動態與待審核任務。</p>
+          <label for="code">管理員密碼</label>
+          <input
+            id="code"
+            required
+            type="password"
+            autocomplete="current-password"
+          />
+          <button class="primary">登入管理平台　→</button>
+          <div id="error" role="alert"></div>
+          <footer><a href="./">← 返回學員入口</a></footer>
+        </form>
+      </section>
+    </div>
+    <main id="app" hidden>
+      <aside>
+        <h2><img src="icon.svg" width="40" alt="" /> 麻布山林</h2>
+        <nav></nav>
+      </aside>
+      <div class="workspace">
+        <header>
+          <b id="heading"></b><span class="clock"></span
+          ><button id="sync" onclick="refresh()"></button
+          ><button onclick="logout()">登出</button>
+        </header>
+        <div id="content"></div>
+      </div>
+    </main>
+    <div id="toast" role="status"></div>
+    <dialog id="dialog">
+      <article>
+        <button class="close" aria-label="關閉" onclick="closePanel()">
+          ×
+        </button>
+        <div id="panel"></div>
+        <div id="inside" role="status"></div>
+      </article>
+    </dialog>
+    <script src="landscape.js"></script>
+    <script src="config.js"></script>
+    <script src="api.js"></script>
+    <script src="admin.js"></script>
+  </body>
+</html>
