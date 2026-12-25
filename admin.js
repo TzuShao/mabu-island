@@ -356,23 +356,23 @@ function review(i) {
   }
   const guide = {
     tung: "確認腳踏車雕像與比讚手勢，符合即可給 500 分。",
-    s1: "廟門方位、石獅數量。答對 0／1／2 題給 1500／1750／2000。",
+    s1: "廟口下聯、廟周圍石獅數量。答對 0／1／2 題給 1500／1750／2000。",
     s2: "全隊箭頭與風向是否一致",
     s3: "至少兩件石雕，每張至少兩人入鏡",
-    s4: "依排序正確位置數試算，請確認分數",
+    s4: "依八句位置自動計分",
     s5: "山、河、港口與隊旗，俯拍作品",
-    s6: "依方位答案試算，請確認分數",
-    s7: "水色、植物、生物、垃圾、健康評分與理由，附愛心合照",
-    h1: "全隊敲鐘合照",
-    h2: "林相照片與文字特徵描述",
-    h3: "現場 30 秒團隊發表",
+    s6: "星空與月相兩題自動計分",
+    s7: "水色、植物、生物、垃圾、1～5 分健康評分與觀察理由，附愛心合照",
+    h1: "隊輔確認點名、全隊敲鐘合照，折返也算完成",
+    h2: "蕨類或蘚苔照片與辨認依據",
+    h3: "用餐時分享「我的冒險島」60 秒，完成自我介紹與冒險分享、感謝、下學期報名及致謝三句，給 5,000 分。",
   };
   const suggestion =
     ["s4", "s6"].includes(s.id) && g.status === "pending" ? g.last?.score : "";
   modal(`<small>${esc(t.name)}　${statusName[g.status]}</small><h2>${esc(s.name)}</h2><p class="warning">${guide[s.id]}${suggestion ? " · 系統建議 " + fmt(suggestion) + " 分，確認後才入分" : ""}</p>${evidence(g)}
 <label>關主評語<input maxlength="300" id="feedback" value="${esc(g.last?.feedback)}"></label>
 <label>該站任務總分（最高 ${s.taskMax}）<input id="score" type="number" min="0" max="${s.taskMax}" value="${suggestion || g.task || ""}"></label>
-<div class="chips">${(s.id === "tung" ? [0, 500] : [1500, 1750, s.taskMax]).map((n) => action(n, `document.querySelector('#score').value=${n}`)).join("")}</div>
+<div class="chips">${(s.id === "h3" ? [0,5000] : s.id === "tung" ? [0, 500] : [1500, 1750, s.taskMax]).map((n) => action(n, `document.querySelector('#score').value=${n}`)).join("")}</div>
 <div class="chips">${s.id === "h3" ? "" : action("要求補交", "grade(true)")}${action("確認給分", "grade(false)", "primary")}</div>`);
   loadPhotos($("#panel"));
   window.grade = (redo) => {

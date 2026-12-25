@@ -52,14 +52,7 @@ async function processQueue() {
       try {
         const r = await api(item);
         await dbOp((store) => store.delete(item.requestId));
-        if (r.auto)
-          setTimeout(
-            () =>
-              toast(
-                `答對 ${r.correct} / ${r.total}，本次 ${fmt(r.taskPoints)} 分，保留最高分`,
-              ),
-            900,
-          );
+        if (r.auto) showResult(item.stationId,r);
       } catch (e) {
         if (!e.permanent) break;
         item.reason = e.message;

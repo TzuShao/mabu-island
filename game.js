@@ -210,6 +210,35 @@ function help(intro = false) {
     `<h2>${intro ? "歡迎登島" : "安全與求助"}</h2><p>點地圖島名或「任務」選站，到站掃描 QR Code 或輸入現場代碼。打卡後記得繳交，看到「待審核」或「完成」才算送達。</p><p>雙指縮放，拖曳旋轉，按指北箭頭回到全景。點畫質可切換省電或 2D。</p><div class="warning">需要協助請找隨隊隊輔、關主或鏡面池集合點行政人員。水邊不奔跑、不下水。僅能由隊輔陪同，11:00 前登記進入步道。雨天不進入。</div><button class="wide primary" onclick="closePanel()">知道了</button>`,
   );
 }
+function resultCard(id, points, feedback, solution) {
+  const tc = TASK_CONTENT[id];
+  const answers = id === "s4"
+    ? "<p>" + solution.answer.split("").join(" → ") + "</p><ol>" +
+      solution.answer.split("").map(k=>"<li>"+k+"　"+esc(tc.questions.items[k])+"</li>").join("")+"</ol>"
+    : "<ol>"+solution.answers.map((key,i)=>{
+        const question = tc.questions.questions[i];
+        const label = question.labels?.[question.options.indexOf(key)];
+        return "<li>"+esc(key)+(label?"　"+esc(label):"")+"</li>";
+      }).join("")+"</ol>";
+  return `<section class="quizResult"><h3>任務得分 ${fmt(points)} 分</h3>${esc(feedback)}<h3>正確答案</h3>${answers}</section>`;
+}
+function showResult(id, result) {
+  if ($("#dialog").open || taskId !== id) {
+    toast(station(id).name+"已計分，開啟本站查看正確答案");
+    return;
+  }
+  modal("<h2>"+esc(station(id).name)+"</h2>"+resultCard(id,result.taskPoints,
+    "答對 "+result.correct+" / "+result.total,result.solution)+
+    '<button class="wide primary" onclick="closePanel()">知道了</button>');
+}
+function miraMinimum() {
+  const previous = mine("s3").filter(x=>x.type==="photo" && x.status==="pending");
+  return previous.length===1 ? 1 : 2;
+}
+function choiceButtons(options,labels,selected,index){
+  return `<input class="answer" type="hidden" value="${esc(selected)}"><div class="quizChoices">${options.map((value,j)=>
+    `<button data-value="${esc(value)}" aria-pressed="${selected===value}" class="${selected===value?"active":""}" onclick="chooseOption(this,${index})">${esc(value)}${labels?"　"+esc(labels[j]):""}</button>`).join("")}</div>`;
+}
 function openSheet(id) {
   taskId = id;
   photos = [];
@@ -230,9 +259,11 @@ function openSheet(id) {
             : "隱藏一打卡後解鎖"),
     );
   html += `<div class="passport"><small>到站 +${fmt(s.arrivalPoints)}　任務最高 ${fmt(s.taskMax)}</small><h3>${esc(tc.taskTitle)}</h3>${esc(tc.taskDesc)}</div>${tc.safety ? '<p class="warning">' + esc(tc.safety) + "</p>" : ""}`;
-  if (last?.feedback) html += "<p>關主回覆　" + esc(last.feedback) + "</p>";
+  if(tc.lines)html+="<ol class='brief'>"+tc.lines.map(line=>"<li>"+esc(line)+"</li>").join("")+"</ol>";
+  if(last?.solution)html+=resultCard(id,last.score,last.feedback,last.solution);
+  else if (last?.feedback) html += "<p>關主回覆　" + esc(last.feedback) + "</p>";
   if (check(id))
-    html += `<div class="arrived">✓ 已打卡 +${fmt(check(id).arrival)} 分 · ${progress(s)}<br>${progress(s) === "完成" ? "任務分 " + fmt(check(id).task) + " / " + fmt(s.taskMax) : progress(s) === "待審核" ? "已送達，關主審核後更新分數。" : id === "h3" ? "請向現場關主報到。" : "請在下方完成任務並繳交。"}</div>`;
+    html += `<div class="arrived">✓ 已打卡 +${fmt(check(id).arrival)} 分 · ${progress(s)}<br>${progress(s) === "完成" ? "任務分 " + fmt(check(id).task) + " / " + fmt(s.taskMax) : progress(s) === "待審核" ? "已送達，關主審核後更新分數。" : id === "h3" ? "請準備用餐時的分享，完成後由關主給分。" : "請在下方完成任務並繳交。"}</div>`;
   if (!allowed(id)) return modal(html + "目前未開放打卡和繳交");
   if (!check(id))
     return modal(
@@ -252,21 +283,22 @@ function openSheet(id) {
         ? [
             "水色",
             "岸邊植物",
-            "昆蟲或鳥類證據",
+            "昆蟲或鳥類證據（可填「未觀察到」）",
             "垃圾有無",
-            "健康評分與理由",
+            "健康評分（1～5 分）","寫下一個看得見的理由",
           ].map((q) => ({ q }))
         : q.questions || [{ q: q.prompt }];
-    questions.forEach(({ q, options }, i) => {
+    questions.forEach(({ q, options, labels }, i) => {
+      if(id==="s7" && i===4)options=["1","2","3","4","5"];
       html +=
         `<label>${esc(q)}</label>` +
         (options
-          ? `<input class="answer" type="hidden" value="${esc(values[i])}"><div class="compass">${["西北", "北", "東北", "西", "", "東", "西南", "南", "東南"].map((d) => (options.includes(d) ? `<button class="${d === values[i] ? "active" : ""}" onclick="direction(this,${i})">${d}</button>` : "<span></span>")).join("")}</div>`
+          ? choiceButtons(options,labels,values[i],i)
           : `<input class="answer" maxlength="600" value="${esc(values[i])}" oninput="saveDraft()">`);
     });
   }
   if (tc.submitType.includes("photo"))
-    html += `<label>任務照片 ${id === "s3" ? "（至少兩張）" : ""}<input type="file" accept="image/*" multiple onchange="choosePhotos(this)"></label><div id="photos" class="chips"></div>`;
+    html += `<label>任務照片 ${id === "s3" ? (miraMinimum()===1?"（已收到一張，再補一張）":"（至少兩張）") : ""}<input type="file" accept="image/*" multiple onchange="choosePhotos(this)"></label><div id="photos" class="chips"></div>`;
   modal(
     html +
       `<button class="wide primary" id="send" onclick="submitTask()">${last ? "再次繳交" : "繳交任務"}</button>`,
@@ -274,7 +306,7 @@ function openSheet(id) {
   if ($("#order")) sortCards(values);
 }
 function draftKey() {
-  return "draft3-" + state.epoch + "-" + myTeamId + "-" + taskId;
+  return (["s1","s6","s7","h2"].includes(taskId)?"draft6-":"draft3-") + state.epoch + "-" + myTeamId + "-" + taskId;
 }
 function answers() {
   return [...document.querySelectorAll(".answer")].map((el) => el.value.trim());
@@ -282,11 +314,12 @@ function answers() {
 function saveDraft() {
   localStorage.setItem(draftKey(), JSON.stringify(answers()));
 }
-function direction(el, i) {
-  el.parentNode
-    .querySelectorAll("button")
-    .forEach((b) => b.classList.toggle("active", b === el));
-  document.querySelectorAll(".answer")[i].value = el.textContent;
+function chooseOption(el,i){
+  for(const b of el.parentNode.querySelectorAll("button")){
+    b.classList.toggle("active",b===el);
+    b.setAttribute("aria-pressed",String(b===el));
+  }
+  document.querySelectorAll(".answer")[i].value=el.dataset.value;
   saveDraft();
 }
 function sortCards(v) {
@@ -336,8 +369,9 @@ async function submitTask() {
     return toast("請完成所有題目");
   const tc = station(id).task || TASK_CONTENT[id];
   if (id === "tung" && photos.length !== 1) return toast("請選一張比讚合照");
-  if (tc.submitType.includes("photo") && photos.length < (id === "s3" ? 2 : 1))
+  if (tc.submitType.includes("photo") && photos.length < (id === "s3" ? miraMinimum() : 1))
     return toast("請補齊任務照片");
+  if(id==="s7")answer.splice(4,2,answer[4]+" 分，"+answer[5]);
   const batch = photos.map((dataBase64) => ({
     action: "upload_photo",
     stationId: id,
@@ -388,7 +422,7 @@ function hubPanel() {
     "11:30 闖關活動結束，所有小隊必須回到鏡面池集合。",
     "11:00 阿凡達會先關閉隱藏支線，請各小隊把握時間，用智慧獲取高分！",
     "水域區不可下水，步道段請小心慢行。探索地圖遇到問題，可詢問隊輔或透過「公告/呼叫」聯絡阿凡達。",
-    "打卡傳輸約為5秒鐘，即可收到分數。闖關任務繳交後，需要關主(阿凡達)審核後，才會更新您的分數 !",
+    "打卡傳輸約為5秒鐘，即可收到分數。星月草坪與荷塘自動計分，其他任務由關主審核後更新分數。",
   ];
   const test = check("hub")
     ? '<div class="arrived">✓ 全隊已確認 · 已得 500 分</div>'
