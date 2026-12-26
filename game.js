@@ -150,6 +150,7 @@ function render(prev) {
   if (page === 3)
     html = `<div class="passport"><small>新竹慈少班　/　探索護照</small><h2>${me.icon} ${esc(me.name)}</h2><strong>${fmt(me.score)}</strong> 分<div class="stamps">${stations.map((s, i) => `<span class="${done.includes(s) ? "won" : ""}">${done.includes(s) ? "✓" : i + 1}</span>`).join("")}</div>已完成 ${done.length} 關 · ${main === 7 ? "主線全制霸" : done.length >= 3 ? "山林探索家" : "初登島嶼"}</div>
 ${state.ranking ? '<h2>冒險成果</h2><a href="./champian" target="_blank" rel="noopener">查看全場成績與各站冠軍 →</a>' + state.ranking.map((t) => `<div class="station">${state.ranking.findIndex(x=>x.score===t.score)+1}　${esc(t.name)} <b>${fmt(t.score)}</b></div>`).join("") + '<button onclick="souvenir()">下載紀念卡</button>' : ""}
+${["finished","buffer","settle","published"].includes(state.timer.status)||(state.timer.status==="running"&&remaining()===0)?'<div class="card"><a href="./records" target="_blank" rel="noopener">查看各隊闖關積分 ↗</a><p>不含發表積分與最後加分。</p></div>':""}
 ${state.extra?'<div class="station">額外加分 <b>+'+fmt(state.extra)+'</b></div>':""}
 <h3>積分明細</h3>${state.checkins.map((c) => `<div class="station">${esc(station(c.stationId)?.name || "遲到扣分")}<small>${fmt(c.arrival + c.task)} 分</small></div>`).join("") || "尚未打卡"}
 <div class="chips"><button onclick="help()">活動與求助</button><button class="chatShortcut" onclick="openChat()">公告/呼叫</button><button onclick="sound()">音效 ${localStorage.sound === "on" ? "開" : "關"}</button><button onclick="if(confirm('確定登出？未送出的資料需登入原隊伍才會續傳。'))logout()">登出</button></div>`;

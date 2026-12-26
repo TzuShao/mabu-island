@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>闖關積分｜麻布山林・冒險探索島</title>
+    <meta name="theme-color" content="#f6f5eb" />
+    <link rel="icon" href="icon.svg" />
+    <style>
+      :root {
+        --ink: #153f36;
+        --muted: #506b60;
+        --paper: #fffef9;
+        --line: #dfe5d9;
+        --mint: #e8f4e8;
+        --gold: #ffce72;
+        color: var(--ink);
+        font:
+          16px/1.55 "Microsoft JhengHei",
+          "PingFang TC",
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(ellipse at top right, #f7eaca, transparent 47%),
+          radial-gradient(ellipse at top left, #daebdd, transparent 52%),
+          #f6f5eb;
+        min-height: 100vh;
+      }
+      header,
+      main,
+      footer {
+        width: min(1140px, 92%);
+        margin: auto;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h2 {
+        font-size: 22px;
+      }
+      header,
+      .brand,
+      .line,
+      .sync,
+      .tools,
+      .row,
+      .pair,
+      .key,
+      .title {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      .line,
+      .row,
+      .pair,
+      .title {
+        justify-content: space-between;
+      }
+      header {
+        padding: 20px 0;
+        font-weight: 900;
+        font-size: 19px;
+        letter-spacing: 0.04em;
+      }
+      .brand small {
+        display: block;
+        font-size: 12px;
+      }
+      small,
+      footer,
+      .status,
+      .key,
+      .sub {
+        font-size: 14px;
+        color: var(--muted);
+      }
+      button,
+      a {
+        font: inherit;
+        font-weight: bold;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        text-decoration: none;
+      }
+      .tools button,
+      a {
+        padding: 9px 15px;
+        background: var(--paper);
+        border: 1px solid #d1dbce;
+        border-radius: 26px;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 15px;
+      }
+      button:focus-visible,
+      a:focus-visible {
+        outline: 3px solid #b16b16;
+        outline-offset: 2px;
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: wait;
+      }
+      .tools button:hover,
+      a:hover {
+        background: var(--ink);
+        color: white;
+      }
+      .hero {
+        position: relative;
+        overflow: hidden;
+        border-radius: 28px;
+        background: linear-gradient(145deg, #ceebd5, #a7dfd6);
+        isolation: isolate;
+        min-height: 255px;
+        display: flex;
+        align-items: center;
+      }
+      .art {
+        width: 55%;
+        position: absolute;
+        right: 0;
+        top: 0;
+        height: 100%;
+        z-index: -2;
+      }
+      .art svg {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hero:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(
+          90deg,
+          #d9f0dc 25%,
+          #d9f0dc 45%,
+          transparent 69%
+        );
+        z-index: -1;
+      }
+      .intro {
+        padding: 32px 4.5%;
+      }
+      .kicker {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 14px;
+        border-radius: 20px;
+        background: var(--ink);
+        color: white;
+        font-size: 14px;
+        font-weight: bold;
+        letter-spacing: 0.1em;
+      }
+      .kicker:before {
+        content: "";
+        width: 8px;
+        height: 8px;
+        background: var(--gold);
+        border-radius: 50%;
+      }
+      h1 {
+        font-weight: 900;
+        font-size: clamp(42px, 5vw, 62px);
+        line-height: 1.2;
+        letter-spacing: 0.06em;
+        margin: 12px 0;
+      }
+      .intro p {
+        font-size: 18px;
+        font-weight: bold;
+        line-height: 1.7;
+      }
+      mark {
+        color: inherit;
+        background: linear-gradient(transparent 56%, #ffda8b 56%);
+        padding: 0 2px;
+      }
+      .intro a {
+        margin-top: 12px;
+      }
+      .line {
+        padding: 19px 4px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .sync {
+        gap: 7px;
+        font-size: 14px;
+        font-weight: bold;
+      }
+      .sync:before {
+        content: "";
+        height: 9px;
+        width: 9px;
+        border-radius: 50%;
+        background: #339364;
+        box-shadow: 0 0 0 4px #33936418;
+      }
+      .sync.error:before {
+        background: #cd7831;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: 1.22fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .card {
+        background: var(--paper);
+        border: 1px solid var(--line);
+        border-radius: 23px;
+        padding: 24px;
+        box-shadow: 0 6px 24px #274d3906;
+        min-width: 0;
+      }
+      .title {
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .key {
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        margin-top: 18px;
+      }
+      .key i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin-right: 5px;
+      }
+      .arrival {
+        background: #288470;
+      }
+      .task {
+        background: #eaaa40;
+      }
+      .row {
+        width: 100%;
+        background: none;
+        text-align: left;
+        padding: 16px 12px;
+        border-radius: 15px;
+        gap: 14px;
+        transition: background 0.2s;
+      }
+      .row:hover,
+      .row[aria-expanded="true"] {
+        background: var(--mint);
+      }
+      .no {
+        color: #507263;
+        font: 700 18px Arial;
+      }
+      .body {
+        flex: 1;
+        min-width: 0;
+      }
+      .name {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 10px;
+        font-size: 19px;
+        overflow-wrap: anywhere;
+      }
+      .name small {
+        font-size: 13px;
+        font-weight: 500;
+      }
+      .pending {
+        color: #99531a;
+        font-size: 13px;
+      }
+      .bar {
+        display: flex;
+        margin-top: 9px;
+        background: #e7ece4;
+        height: 9px;
+        border-radius: 6px;
+        overflow: hidden;
+      }
+      .bar i {
+        transition: width 0.45s;
+      }
+      .row strong,
+      .total strong {
+        font: 800 25px Arial;
+        letter-spacing: -0.025em;
+      }
+      .row:after {
+        content: "";
+        border: solid #688777;
+        border-width: 2px 2px 0 0;
+        width: 7px;
+        height: 7px;
+        transform: rotate(45deg);
+      }
+      .total {
+        border-radius: 14px;
+        padding: 14px 16px;
+        background: var(--ink);
+        color: white;
+        margin: 0 0 10px;
+      }
+      .total strong {
+        color: #ffda86;
+      }
+      .pair {
+        padding: 9px 2px;
+        border-bottom: 1px solid var(--line);
+        font-size: 15px;
+      }
+      .pair b {
+        flex: none;
+        font-size: 17px;
+      }
+      .pair small {
+        display: block;
+        font-size: 13px;
+      }
+      .pair:last-child {
+        border: 0;
+      }
+      .sub {
+        margin-top: 12px;
+        line-height: 1.75;
+      }
+      .empty {
+        padding: 38px 16px;
+        text-align: center;
+      }
+      .empty h2 {
+        margin-bottom: 10px;
+      }
+      footer {
+        padding: 20px 0 28px;
+        text-align: center;
+        font-size: 13px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 900px) {
+        .grid {
+          grid-template-columns: 1fr;
+        }
+        .card {
+          padding: 20px;
+        }
+        .row:after {
+          transform: rotate(135deg);
+        }
+        .row[aria-expanded="true"]:after {
+          transform: rotate(-45deg);
+        }
+        #detail {
+          padding: 15px 8px;
+          border-bottom: 1px solid var(--line);
+        }
+        #detail .title {
+          display: none;
+        }
+        .hero:before {
+          background: linear-gradient(
+            90deg,
+            #d9f0dc 36%,
+            #d9f0dcbf 52%,
+            transparent 78%
+          );
+        }
+        .intro p {
+          font-size: 16px;
+        }
+      }
+      @media (max-width: 650px) {
+        header {
+          padding: 14px 0;
+          font-size: 17px;
+        }
+        .brand {
+          gap: 8px;
+        }
+        .brand img {
+          width: 38px;
+        }
+        .brand small {
+          font-size: 11px;
+        }
+        .tools {
+          gap: 6px;
+        }
+        .tools button {
+          padding: 9px;
+          font-size: 13px;
+        }
+        #full span {
+          display: none;
+        }
+        .hero {
+          border-radius: 22px;
+        }
+        .intro {
+          padding: 22px 6% 138px;
+          width: 100%;
+        }
+        .intro p {
+          font-size: clamp(14px, 3.9vw, 17px);
+        }
+        .kicker {
+          font-size: 12px;
+        }
+        .art {
+          width: 100%;
+          top: auto;
+          bottom: 0;
+          height: 137px;
+        }
+        .hero:before {
+          background: linear-gradient(
+            #d9f0dc 0%,
+            #d9f0dc calc(100% - 137px),
+            transparent calc(100% - 68px)
+          );
+        }
+        h1 {
+          font-size: 36px;
+          margin: 8px 0;
+        }
+        .line {
+          padding: 14px 3px;
+        }
+        .status,
+        .sync {
+          font-size: 13px;
+        }
+        .card {
+          padding: 16px 12px;
+          border-radius: 18px;
+        }
+        h2 {
+          font-size: 20px;
+        }
+        .title {
+          margin-bottom: 10px;
+        }
+        .title small {
+          font-size: 12px;
+        }
+        .row {
+          gap: 9px;
+          padding: 13px 7px;
+        }
+        .body .name {
+          font-size: 17px;
+          gap: 2px 6px;
+        }
+        .name small,
+        .pending {
+          font-size: 12px;
+        }
+        .no {
+          font-size: 15px;
+        }
+        .row strong {
+          font-size: 21px;
+        }
+        .bar {
+          height: 7px;
+        }
+        .key {
+          margin-top: 12px;
+        }
+        .pair {
+          font-size: 14px;
+        }
+        .sub {
+          font-size: 13px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <img src="icon.svg" alt="" width="46" />
+        <div><small>新竹慈少班 ・ 麻布山林</small>冒險探索島</div>
+      </div>
+      <div class="tools">
+        <button id="update">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M17 9a7 7 0 1 0-1 5M17 3v6h-6" /></svg
+          >更新
+        </button>
+        <button id="full" aria-label="切換全螢幕">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 20 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          >
+            <path d="M2 7V2h5m6 0h5v5m0 6v5h-5m-6 0H2v-5" /></svg
+          ><span>全螢幕</span>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section class="hero">
+        <div class="art" aria-hidden="true"></div>
+        <div class="intro">
+          <div class="kicker" id="stage">闖關階段</div>
+          <h1>各隊闖關積分</h1>
+          <p>
+            本頁<mark>不含發表積分及最後加分</mark>。<br /><span id="message"
+              >總冠軍將在發表結束、加分確認後揭曉。</span
+            >
+          </p>
+          <a hidden id="final" href="./champian">查看總冠軍與最終成績　→</a>
+        </div>
+      </section>
+      <div class="line">
+        <span class="sync" role="status">正在取得闖關進度…</span
+        ><span class="status"></span>
+      </div>
+      <div id="board"></div>
+    </main>
+    <footer>新竹慈少班特別企劃　・　麻布山林冒險探索島</footer>
+    <script src="config.js"></script>
+    <script src="landscape.js"></script>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        fmt = (n) => n.toLocaleString("zh-TW"),
+        esc = (s) =>
+          String(s)
+            .replaceAll("&", "&amp;")
+            .replaceAll("<", "&lt;")
+            .replaceAll(">", "&gt;")
+            .replaceAll('"', "&quot;");
+      const labels = {
+        s1: "土地公廟",
+        s2: "迎風草原",
+        s3: "米拉草原",
+        s4: "荷塘",
+        s5: "童趣園地",
+        s6: "星月草坪",
+        s7: "生態池",
+        h1: "環山步道入口",
+        h2: "環山步道中段",
+        h3: "環形劇場",
+        hub: "集合．鏡面池",
+        tung: "驚喜．桐花平台",
+        penalty2000: "遲到扣分",
+        penalty3000: "遲到扣分",
+      };
+      const mobile = matchMedia("(max-width:900px)"),
+        tiny = matchMedia("(max-width:650px)");
+      function landscapeSize() {
+        const art = $(".art svg");
+        art.setAttribute("preserveAspectRatio", "xMidYMid slice");
+        art.setAttribute(
+          "viewBox",
+          tiny.matches ? "0 218 800 300" : "0 20 800 520",
+        );
+      }
+      landscapeSize();
+      tiny.onchange = landscapeSize;
+      const full = $("#full");
+      full.hidden = !document.fullscreenEnabled;
+      full.onclick = () =>
+        document.fullscreenElement
+          ? document.exitFullscreen()
+          : document.documentElement.requestFullscreen();
+      document.onfullscreenchange = () =>
+        (full.lastChild.textContent = document.fullscreenElement
+          ? "退出全螢幕"
+          : "全螢幕");
+      let data,
+        selected,
+        refreshTimer,
+        busy = false,
+        previous = "";
+      const stage = $("#stage"),
+        statusText = $(".status"),
+        board = $("#board"),
+        sync = $(".sync");
+      function detail(t) {
+        const visits = t.visits
+          .slice()
+          .sort(
+            (a, b) =>
+              Object.keys(labels).indexOf(a[0]) -
+              Object.keys(labels).indexOf(b[0]),
+          );
+        return `<div id="detail" class="${mobile.matches ? "" : "card"}"><div class="title"><h2>${esc(t.name)}</h2><small>闖關明細</small></div>
+ <div class="line total"><b>闖關積分</b><strong>${fmt(t.score)}</strong></div>
+ ${
+   visits
+     .map(
+       ([
+         id,
+         a,
+         b,
+       ]) => `<div class="pair"><div>${esc(labels[id] || "其他")}${t.pending.includes(id) ? ' <span class="pending">待審核</span>' : ""}
+ ${id === "h3" ? "<small>只計到站分</small>" : /^[sh][0-9]/.test(id) ? `<small>到站 ${fmt(a)} ＋ 任務 ${fmt(b)}</small>` : ""}</div><b>${fmt(a + b)}</b></div>`,
+     )
+     .join("") || "<p>尚無打卡紀錄。</p>"
+ }
+ </div>`;
+      }
+      function draw() {
+        const focus = document.activeElement?.dataset.team;
+        const teams = (data.teams || [])
+          .slice()
+          .sort((a, b) => b.score - a.score);
+        if (!teams.length) {
+          board.innerHTML = `<section class="card empty"><h2>${data.open ? "尚無參賽隊伍" : "闖關結束後開放查詢"}</h2><p>${data.open ? "目前沒有可顯示的紀錄。" : "時間到或關主結束闖關後，這裡會自動顯示各隊積分。"}</p></section>`;
+          return;
+        }
+        let current = teams.find((t) => t.id === selected);
+        if (!current && !mobile.matches) current = teams[0];
+        selected = current?.id;
+        const max = Math.max(
+          1,
+          ...teams.map((t) =>
+            t.visits.reduce((sum, [, a, b]) => sum + Math.max(0, a) + b, 0),
+          ),
+        );
+        board.innerHTML = `<div class="grid"><section class="card"><div class="title"><h2>${data.published ? "闖關排名" : "暫時排名"}</h2><small>點選小隊查看積分明細</small></div>
+ ${teams
+   .map((t, i) => {
+     const n = teams.findIndex((x) => x.score === t.score) + 1;
+     const arrived = t.visits.filter(([id]) => /^[sh][0-9]/.test(id)).length;
+     const a = t.visits.reduce((sum, [, v]) => sum + Math.max(0, v), 0),
+       b = t.visits.reduce((sum, [, , v]) => sum + v, 0);
+     return `<button class="row" data-team="${esc(t.id)}" aria-expanded="${t === current}"><span class="no">${String(n).padStart(2, "0")}</span>
+ <span class="body"><span class="name">${esc(t.name)} <small>到站 ${arrived} / 10</small>${t.pending.length ? `<span class="pending">${t.pending.length} 待審</span>` : ""}</span>
+ <span class="bar"><i class="arrival" style="width:${(100 * a) / max}%"></i><i class="task" style="width:${(100 * b) / max}%"></i></span></span><strong>${fmt(t.score)}</strong></button>${mobile.matches && t === current ? detail(t) : ""}`;
+   })
+   .join("")}
+ <div class="key"><span><i class="arrival"></i>到站與集合分</span><span><i class="task"></i>任務與驚喜分</span></div>
+ <p class="sub">若有遲到，積分已扣除相應分數。環形劇場只計到站分，待審任務會在關主評分後更新。</p></section>
+ ${!mobile.matches ? detail(current) : ""}</div>`;
+        if (focus)
+          [...board.querySelectorAll("button")]
+            .find((el) => el.dataset.team === focus)
+            ?.focus({ preventScroll: true });
+      }
+      board.onclick = (e) => {
+        const button = e.target.closest("button[data-team]");
+        if (!button) return;
+        const id = button.dataset.team;
+        selected = mobile.matches && id === selected ? null : id;
+        draw();
+        if (mobile.matches && selected) {
+          const row = $('[aria-expanded="true"]');
+          if (row.getBoundingClientRect().top < 0) row.scrollIntoView();
+        }
+      };
+      mobile.onchange = () => {
+        if (data) draw();
+      };
+      async function refresh() {
+        if (busy) return;
+        busy = true;
+        clearTimeout(refreshTimer);
+        $("#update").disabled = true;
+        try {
+          const res = await fetch(API_URL, {
+            method: "POST",
+            body: JSON.stringify({ action: "records" }),
+            signal: AbortSignal.timeout?.(25000),
+          });
+          const d = await res.json();
+          if (!res.ok || !d.ok) throw Error();
+          data = d;
+          stage.textContent = !d.open
+            ? "等待闖關結束"
+            : d.published
+              ? "闖關階段紀錄"
+              : "暫時排名 ・ 非最終成績";
+          $("#message").textContent = d.published
+            ? "總冠軍已揭曉，請前往最終榮耀榜。"
+            : "總冠軍將在發表結束、加分確認後揭曉。";
+          $("#final").hidden = !d.published;
+          sync.classList.remove("error");
+          sync.textContent = d.open
+            ? "更新於 " +
+              new Date(d.at).toLocaleTimeString("zh-TW", {
+                hour12: false,
+                timeZone: "Asia/Taipei",
+              }) +
+              "　·　" +
+              d.teams.length +
+              " 隊"
+            : "等待開放";
+          statusText.textContent = d.published
+            ? "已公布最終成績"
+            : "每 15 秒自動更新";
+          const key = JSON.stringify([d.open, d.published, d.teams]);
+          if (key !== previous) {
+            draw();
+            previous = key;
+          }
+        } catch {
+          sync.classList.add("error");
+          sync.textContent = data?.open
+            ? "連線中斷，保留上次積分"
+            : "暫時無法取得積分";
+          statusText.textContent = "稍後自動重試";
+        } finally {
+          busy = false;
+          $("#update").disabled = false;
+          refreshTimer = setTimeout(refresh, data?.published ? 60000 : 15000);
+        }
+      }
+      $("#update").onclick = refresh;
+      refresh();
+    </script>
+  </body>
+</html>

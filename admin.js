@@ -495,7 +495,7 @@ function finale(active,status){
   const confirmed=t=>state.awards?.[t.id]?.total===t.score;
   const todo=groups.filter(g=>["pending","transit"].includes(g.status)&&g.stationId!=="h3");
   const count=active.filter(confirmed).length;
-  let html=`<section class="card"><div class="between"><b>冒險探索島 · 頒獎台</b><a target="_blank" rel="noopener" href="./champian">開啟成績大螢幕 ↗</a></div>`;
+  let html=`<section class="card"><div class="between"><b>冒險探索島 · 頒獎台</b><a target="_blank" rel="noopener" href="./records">闖關積分 ↗</a><a target="_blank" rel="noopener" href="./champian">最終榮耀榜 ↗</a></div>`;
   if(phase<0) return html+(status==="not_started"?' <p>公布前只顯示等待畫面。<a href="./champian?demo=1" target="_blank" rel="noopener">預覽示範成績</a></p>':'<p>進入發表時間後停止一般闖關，已開始傳輸的任務可續傳。</p>'+action(names.buffer,"runAdminAction('buffer')","primary"))+"</section>";
   html+='<div class="chips">'+["① 發表時間","② 加分確認","③ 公布成績"].map((s,i)=>'<b style="padding:8px 12px;border-radius:16px;background:'+(phase===i?'#ffcd71':'#e7efe8')+'">'+s+'</b>').join("")+'</div>';
   if(phase===0)html+='<p>「我的冒險島」每隊 60 秒。完成分享後，請逐隊確認獎勵。</p>'+action(names.settle,"runAdminAction('settle')","primary");
