@@ -28,12 +28,13 @@ function progress(s) {
     latest = subs.at(-1);
   if (pending.some((q) => q.stationId === id)) return "待送出";
   if (!ck) return s.locked ? "未解鎖" : "未到站";
-  if (latest?.status === "redo") return "需補交";
+  if (latest?.transit) return "傳輸中";
+  if (latest?.status === "redo") return "待審核";
   if (latest?.status === "pending") {
     if (id === "s3" && subs.filter((x) => x.type === "photo").length < 2)
-      return "缺照片";
+      return "傳輸中";
     if (["s7", "h2"].includes(id) && !subs.some((x) => x.type === "photo"))
-      return "缺照片";
+      return "傳輸中";
     return "待審核";
   }
   if (ck.task || latest) return "完成";
@@ -85,7 +86,7 @@ function render(prev) {
     state.timer.status === "running" && remaining() < 1200
       ? "請準備返回鏡面池集合。"
       : "",
-    state.timer.status === "published" ? "成績已公布，請至「小隊」查看。" : "",
+    ({buffer:"發表時間到了！請準備 60 秒的「我的冒險島」分享。",settle:"關主正在確認各隊加分，敬請期待！",published:"成績已公布，請至「小隊」查看。"})[state.timer.status],
   ]
     .filter(Boolean)
     .join("　");
@@ -148,7 +149,8 @@ function render(prev) {
         .join("");
   if (page === 3)
     html = `<div class="passport"><small>新竹慈少班　/　探索護照</small><h2>${me.icon} ${esc(me.name)}</h2><strong>${fmt(me.score)}</strong> 分<div class="stamps">${stations.map((s, i) => `<span class="${done.includes(s) ? "won" : ""}">${done.includes(s) ? "✓" : i + 1}</span>`).join("")}</div>已完成 ${done.length} 關 · ${main === 7 ? "主線全制霸" : done.length >= 3 ? "山林探索家" : "初登島嶼"}</div>
-${state.ranking ? "<h2>冒險成果</h2>" + state.ranking.map((t, i) => `<div class="station">${i + 1}　${esc(t.name)} <b>${fmt(t.score)}</b></div>`).join("") + '<button onclick="souvenir()">下載紀念卡</button>' : ""}
+${state.ranking ? '<h2>冒險成果</h2><a href="./champian" target="_blank" rel="noopener">查看全場成績與各站冠軍 →</a>' + state.ranking.map((t) => `<div class="station">${state.ranking.findIndex(x=>x.score===t.score)+1}　${esc(t.name)} <b>${fmt(t.score)}</b></div>`).join("") + '<button onclick="souvenir()">下載紀念卡</button>' : ""}
+${state.extra?'<div class="station">額外加分 <b>+'+fmt(state.extra)+'</b></div>':""}
 <h3>積分明細</h3>${state.checkins.map((c) => `<div class="station">${esc(station(c.stationId)?.name || "遲到扣分")}<small>${fmt(c.arrival + c.task)} 分</small></div>`).join("") || "尚未打卡"}
 <div class="chips"><button onclick="help()">活動與求助</button><button class="chatShortcut" onclick="openChat()">公告/呼叫</button><button onclick="sound()">音效 ${localStorage.sound === "on" ? "開" : "關"}</button><button onclick="if(confirm('確定登出？未送出的資料需登入原隊伍才會續傳。'))logout()">登出</button></div>`;
   $("#content").innerHTML = '<div class="book">' + html + "</div>";
@@ -231,10 +233,6 @@ function showResult(id, result) {
     "答對 "+result.correct+" / "+result.total,result.solution)+
     '<button class="wide primary" onclick="closePanel()">知道了</button>');
 }
-function miraMinimum() {
-  const previous = mine("s3").filter(x=>x.type==="photo" && x.status==="pending");
-  return previous.length===1 ? 1 : 2;
-}
 function choiceButtons(options,labels,selected,index){
   return `<input class="answer" type="hidden" value="${esc(selected)}"><div class="quizChoices">${options.map((value,j)=>
     `<button data-value="${esc(value)}" aria-pressed="${selected===value}" class="${selected===value?"active":""}" onclick="chooseOption(this,${index})">${esc(value)}${labels?"　"+esc(labels[j]):""}</button>`).join("")}</div>`;
@@ -262,6 +260,7 @@ function openSheet(id) {
   if(tc.lines)html+="<ol class='brief'>"+tc.lines.map(line=>"<li>"+esc(line)+"</li>").join("")+"</ol>";
   if(last?.solution)html+=resultCard(id,last.score,last.feedback,last.solution);
   else if (last?.feedback) html += "<p>關主回覆　" + esc(last.feedback) + "</p>";
+  if(progress(s)==="傳輸中")return modal(html+'<p class="arrived">本隊正在傳輸，請用原手機連線續傳。不必重複繳交。</p>');
   if (check(id))
     html += `<div class="arrived">✓ 已打卡 +${fmt(check(id).arrival)} 分 · ${progress(s)}<br>${progress(s) === "完成" ? "任務分 " + fmt(check(id).task) + " / " + fmt(s.taskMax) : progress(s) === "待審核" ? "已送達，關主審核後更新分數。" : id === "h3" ? "請準備用餐時的分享，完成後由關主給分。" : "請在下方完成任務並繳交。"}</div>`;
   if (!allowed(id)) return modal(html + "目前未開放打卡和繳交");
@@ -298,10 +297,10 @@ function openSheet(id) {
     });
   }
   if (tc.submitType.includes("photo"))
-    html += `<label>任務照片 ${id === "s3" ? (miraMinimum()===1?"（已收到一張，再補一張）":"（至少兩張）") : ""}<input type="file" accept="image/*" multiple onchange="choosePhotos(this)"></label><div id="photos" class="chips"></div>`;
+    html += `<label>任務照片 ${id === "s3" ? "（至少兩張，可分次選取）" : ""}<input type="file" accept="image/*" multiple onchange="choosePhotos(this)"></label><div id="photos" class="chips"></div>`;
   modal(
     html +
-      `<button class="wide primary" id="send" onclick="submitTask()">${last ? "再次繳交" : "繳交任務"}</button>`,
+      `<p class="warning">每隊每關只能繳交一次，請全隊確認後再送出。</p><button class="wide primary" id="send" onclick="submitTask()">繳交任務</button>`,
   );
   if ($("#order")) sortCards(values);
 }
@@ -337,6 +336,7 @@ function sortCards(v) {
 }
 async function choosePhotos(el) {
   const b = $("#send");
+  el.disabled = true;
   b.disabled = true;
   try {
     for (const file of el.files) {
@@ -349,6 +349,7 @@ async function choosePhotos(el) {
     toast("照片讀取失敗，請改選其他照片");
   } finally {
     b.disabled = false;
+    el.disabled = false;
     el.value = "";
   }
 }
@@ -369,8 +370,10 @@ async function submitTask() {
     return toast("請完成所有題目");
   const tc = station(id).task || TASK_CONTENT[id];
   if (id === "tung" && photos.length !== 1) return toast("請選一張比讚合照");
-  if (tc.submitType.includes("photo") && photos.length < (id === "s3" ? miraMinimum() : 1))
+  if (tc.submitType.includes("photo") && photos.length < (id === "s3" ? 2 : 1))
     return toast("請補齊任務照片");
+  if (mine(id).length || pending.some(q=>q.stationId===id)) return openSheet(id);
+  if (!confirm("每隊只能繳交一次。確定送出"+(photos.length?"（含 "+photos.length+" 張照片）":"")+"？")) return;
   if(id==="s7")answer.splice(4,2,answer[4]+" 分，"+answer[5]);
   const batch = photos.map((dataBase64) => ({
     action: "upload_photo",

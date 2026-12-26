@@ -15,15 +15,16 @@ const names = {
   pause: "暫停",
   resume: "繼續",
   finish: "結束闖關",
-  buffer: "開放發表",
-  publish: "公布成績",
+  buffer: "進入發表時間",
+  settle: "結束發表，確認加分",
+  award: "儲存本隊加分",
+  publish: "公布成績並鎖定分數",
   reset: "重置活動",
   notice: "公告",
   rain: "雨備",
   closed: "關卡調整",
   trail: "步道登記",
   review: "評分",
-  redo: "補交",
   penalty: "扣分",
   undo: "撤銷扣分",
 };
@@ -44,7 +45,7 @@ const statusName = {
   pending: "待審核",
   auto: "自動評分",
   graded: "已評分",
-  redo: "需補交",
+  transit: "傳輸中",
   empty: "待繳交",
 };
 function go(i) {
@@ -75,7 +76,7 @@ function render() {
         i,
         items,
         last,
-        status: last?.status || (c.stationId === "h3" ? "pending" : "empty"),
+        status: last?.transit ? "transit" : last?.status==="redo" ? "pending" : last?.status || (c.stationId === "h3" ? "pending" : "empty"),
         version: items.length + "-" + (last?.revision || "") + "-" + c.task,
       };
     });
@@ -197,10 +198,11 @@ function render() {
   if (page === 6) {
     const commands = {
       not_started: ["start"],
-      running: ["pause", "buffer", "finish"],
-      paused: ["resume", "buffer", "finish"],
-      finished: ["buffer", "publish"],
-      buffer: ["finish", "publish"],
+      running: ["pause", "finish"],
+      paused: ["resume", "finish"],
+      finished: [],
+      buffer: [],
+      settle: [],
       published: [],
     };
     html = `<div class="card"><small>${phases[timer.status]}</small><h2>活動流程</h2><div class="between"><b>倒數總長 ${timer.durationSec / 60} 分鐘</b>${["not_started", "running", "paused"].includes(timer.status) ? action("調整時間", "editDuration()") : ""}</div><div class="chips">${commands[timer.status].map((c) => action(names[c], `runAdminAction('${c}')`, "primary")).join("")}</div><p>倒數歸零會停止一般闖關。開放發表後，只能在環形劇場打卡。</p></div>
@@ -221,6 +223,7 @@ function render() {
       "</div>" +
       html;
   if (page === 6) html += branchButton();
+  if (!page || page===6) html=finale(active,timer.status)+html;
   const scroll = $(".scroll")?.scrollLeft || 0,
     nav = $("nav");
   $("#content").innerHTML = html;
@@ -344,6 +347,11 @@ function review(i) {
   const g = groups[i],
     s = station(g.stationId),
     t = team(g.teamId);
+  if (["empty","transit"].includes(g.status) || state.timer.status==="published") {
+    modal("<h2>"+esc(t.name)+" · "+esc(s.name)+"</h2>"+(g.status==="transit"?"等待原手機續傳完成":g.status==="empty"?"尚未繳交":"已公布成績 · 任務 "+fmt(g.task)+" 分")+evidence(g));
+    loadPhotos($("#panel"));
+    return;
+  }
   if (s.id === "tung" && g.arrival) {
     modal(
       "<h2>桐花平台 · " +
@@ -373,11 +381,11 @@ function review(i) {
 <label>關主評語<input maxlength="300" id="feedback" value="${esc(g.last?.feedback)}"></label>
 <label>該站任務總分（最高 ${s.taskMax}）<input id="score" type="number" min="0" max="${s.taskMax}" value="${suggestion || g.task || ""}"></label>
 <div class="chips">${(s.id === "h3" ? [0,5000] : s.id === "tung" ? [0, 500] : [1500, 1750, s.taskMax]).map((n) => action(n, `document.querySelector('#score').value=${n}`)).join("")}</div>
-<div class="chips">${s.id === "h3" ? "" : action("要求補交", "grade(true)")}${action("確認給分", "grade(false)", "primary")}</div>`);
+<div class="chips">${action("確認給分", "grade()", "primary")}</div>`);
   loadPhotos($("#panel"));
-  window.grade = (redo) => {
-    if (!redo && !$("#score").value) return toast("請填分數");
-    runAdminAction(redo ? "redo" : "review", {
+  window.grade = () => {
+    if (!$("#score").value) return toast("請填分數");
+    runAdminAction("review", {
       teamId: t.id,
       stationId: s.id,
       points: Number($("#score").value),
@@ -444,7 +452,7 @@ async function runAdminAction(command, params = {}) {
 }
 function downloadCSV() {
   const rows = [
-    ["隊伍", "總分", "鏡面池", ...state.stations.map((s) => s.name), "扣分"],
+    ["隊伍", "總分", "鏡面池", ...state.stations.map((s) => s.name), "額外加分","扣分"],
     ...state.teams.map((t) => [
       t.name,
       t.score,
@@ -454,6 +462,7 @@ function downloadCSV() {
         let g = group(t.id, s.id);
         return g ? g.arrival + g.task : 0;
       }),
+      state.awards?.[t.id]?.points || 0,
       state.checkins
         .filter((c) => c.teamId === t.id && c.arrival < 0)
         .reduce((n, c) => n + c.arrival, 0),
@@ -480,3 +489,43 @@ function downloadCSV() {
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 boot();
+
+function finale(active,status){
+  const phase=["buffer","settle","published"].indexOf(status);
+  const confirmed=t=>state.awards?.[t.id]?.total===t.score;
+  const todo=groups.filter(g=>["pending","transit"].includes(g.status)&&g.stationId!=="h3");
+  const count=active.filter(confirmed).length;
+  let html=`<section class="card"><div class="between"><b>冒險探索島 · 頒獎台</b><a target="_blank" rel="noopener" href="./champian">開啟成績大螢幕 ↗</a></div>`;
+  if(phase<0) return html+(status==="not_started"?' <p>公布前只顯示等待畫面。<a href="./champian?demo=1" target="_blank" rel="noopener">預覽示範成績</a></p>':'<p>進入發表時間後停止一般闖關，已開始傳輸的任務可續傳。</p>'+action(names.buffer,"runAdminAction('buffer')","primary"))+"</section>";
+  html+='<div class="chips">'+["① 發表時間","② 加分確認","③ 公布成績"].map((s,i)=>'<b style="padding:8px 12px;border-radius:16px;background:'+(phase===i?'#ffcd71':'#e7efe8')+'">'+s+'</b>').join("")+'</div>';
+  if(phase===0)html+='<p>「我的冒險島」每隊 60 秒。完成分享後，請逐隊確認獎勵。</p>'+action(names.settle,"runAdminAction('settle')","primary");
+  if(phase===1){
+    html+=`<h3>已確認 ${count} / ${active.length} 隊</h3><p>沒有加分也請確認 0 分。若總分異動，請再確認一次。</p>`;
+    if(todo.length)html+=action("尚有 "+todo.length+" 關傳輸中或待審核 →","filterTeam=filterStation=filterStatus='';go(1)");
+    html+=active.map(t=>`<div class="between"><b>${esc(t.name)}　${fmt(t.score)} 分</b>${action(confirmed(t)?"✓ 已確認 · 修改":"確認加分","awardPanel("+state.teams.indexOf(t)+")",confirmed(t)?"":"primary")}</div>`).join("");
+    html+=`<button class="primary wide" onclick="publishResults()" ${!count||count!==active.length||todo.length?"disabled":""}>公布成績</button>`;
+  }
+  if(phase===2)html+='<p>成績已公布，分數已鎖定。</p>';
+  return html+"</section>";
+}
+function awardPanel(i){
+  const t=state.teams[i], a=state.awards?.[t.id], h=group(t.id,"h3");
+  modal(`<small>發表後加分</small><h2>${esc(t.name)}</h2><form id="awardForm">
+  ${h?`<label>環形劇場已到站 · 我的冒險島<select required id="share"><option value="">請確認分享狀況</option><option value="5000" ${h.task===5000?"selected":""}>完成指定分享 ＋5,000</option><option value="0" ${h.last&&!h.task?"selected":""}>未完成 ＋0</option></select></label>`:"<p>未在環形劇場打卡，不計指定分享獎勵。</p>"}
+  <label>其他加分（不含分享獎勵）<input type="number" min="0" required step="1" id="extra" value="${a?.points||0}"></label>
+  <label>加分原因<input id="reason" maxlength="300" value="${esc(a?.note)}" placeholder="有其他加分時必填"></label>
+  <h3 id="estimate"></h3><button class="primary wide">確認本隊分數</button></form>`);
+  const form=$("#awardForm");
+  form.oninput=()=>{
+    $("#reason").required=Number($("#extra").value)>0;
+    $("#estimate").textContent="確認後總分　"+fmt(t.score-(h?.task||0)-(a?.points||0)+Number($("#share")?.value||0)+Number($("#extra").value));
+  };
+  form.oninput();
+  form.onsubmit=e=>{
+    e.preventDefault();
+    runAdminAction("award",{teamId:t.id,points:Number($("#extra").value),value:$("#reason").value.trim(),version:a?.at||"",total:t.score,share:Number($("#share")?.value||0),shareVersion:h?.version,feedback:h?.last?.feedback});
+  };
+}
+function publishResults(){
+  runAdminAction("publish",{versions:Object.fromEntries(Object.entries(state.awards).map(([k,v])=>[k,v.at]))});
+}

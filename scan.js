@@ -108,7 +108,7 @@ function bonusPanel() {
   if (pending.some((q) => q.stationId === "tung")) return queuePanel();
   if (last?.status === "pending")
     return modal(head + '<div class="passport">✓ 已收到合照 · 待審核</div>');
-  if (ck && last && last.status !== "redo")
+  if (ck && last)
     return modal(
       head +
         '<div class="passport">✓ 已完成　+' +
@@ -119,6 +119,6 @@ function bonusPanel() {
     return modal(head + "本任務暫停或已結束。");
   modal(
     head +
-      `<label>比讚合照<input type="file" accept="image/*" onchange="photos=[];preview();choosePhotos(this)"></label><div id="photos" class="chips"></div><button id="send" class="primary wide" onclick="submitTask()">${last ? "補交" : "上傳"}合照，送交審核</button><p>每隊限領一次，不計入主線或支線關數。</p>`,
+      `<label>比讚合照<input type="file" accept="image/*" onchange="photos=[];preview();choosePhotos(this)"></label><div id="photos" class="chips"></div><button id="send" class="primary wide" onclick="submitTask()">上傳合照，送交審核</button><p>每隊限繳一次，不計入主線或支線關數。</p>`,
   );
 }

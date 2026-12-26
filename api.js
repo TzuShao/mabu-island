@@ -21,6 +21,7 @@ const phases = {
   paused: "暫停中",
   finished: "已結束",
   buffer: "發表時間",
+  settle: "加分確認中",
   published: "成績公布",
 };
 let token = storage.getItem(sessionKey),

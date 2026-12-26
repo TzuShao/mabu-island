@@ -30,10 +30,10 @@ async function reloadQueue() {
     `${pending.length} 筆待送出 · ${pending.some((q) => q.reason) ? "需要處理" : "查看進度"} →`;
 }
 async function enqueue(batch) {
-  const ts = Date.now(),
+  const ts = Date.now(), group = crypto.randomUUID(),
     items = batch.map((v, i) => ({
       ...v,
-      requestId: crypto.randomUUID(),
+      requestId: group+"p"+i+"n"+batch.length,
       teamId: myTeamId,
       epoch: state.epoch,
       ts: ts + i,
@@ -47,14 +47,18 @@ async function processQueue() {
   sending = true;
   try {
     await reloadQueue();
+    const blocked = new Set();
     for (const item of pending) {
-      if (item.reason) continue;
+      if (item.reason) blocked.add(item.stationId);
+      if (blocked.has(item.stationId)) continue;
       try {
         const r = await api(item);
         await dbOp((store) => store.delete(item.requestId));
+        if (r.duplicate) toast("本隊已從另一台裝置繳交，這份不會重複計分。");
         if (r.auto) showResult(item.stationId,r);
       } catch (e) {
         if (!e.permanent) break;
+        blocked.add(item.stationId);
         item.reason = e.message;
         await dbOp((store) => store.put(item));
       }
@@ -70,15 +74,15 @@ async function processQueue() {
 }
 function queuePanel() {
   modal(
-    `<h2 id="outbox">送出紀錄</h2>${pending.map((q) => `<div class="card"><b>${esc(station(q.stationId).name)} · ${q.answer ? "答案" : "照片"}</b><p>${esc(q.reason || "已存手機，連線時自動送出")}</p><button onclick="retry('${q.requestId}')">重試</button> <button class="danger" onclick="retry('${q.requestId}',true)">捨棄</button></div>`).join("") || "全部已送達"}`,
+    `<h2 id="outbox">送出紀錄</h2>${pending.map((q) => `<div class="card"><b>${esc(station(q.stationId).name)} · ${q.answer ? "答案" : "照片"}</b><p>${esc(q.reason || "已存手機，連線時自動送出")}</p><button onclick="retry('${q.requestId}')">重試</button></div>`).join("") || "全部已送達"}`,
   );
 }
-async function retry(id, discard = false) {
+async function retry(id) {
   if (sending) return toast("正在傳送，請稍後再試");
   const item = pending.find((q) => q.requestId === id);
-  if (discard && !confirm("確定刪除這筆尚未送達的資料？")) return;
+  if(!item) return;
   item.reason = "";
-  await dbOp((s) => (discard ? s.delete(id) : s.put(item)));
+  await dbOp((s) => s.put(item));
   await reloadQueue();
   queuePanel();
   processQueue();
