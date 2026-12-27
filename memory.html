@@ -1,0 +1,1573 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" content="#f9f6eb" />
+    <title>山林回憶相冊｜新竹慈少班・冒險探索島</title>
+    <link rel="icon" href="icon.svg" />
+    <style>
+      :root {
+        --ink: #153f36;
+        --quiet: #53695f;
+        --gold: #ffc967;
+        --paper: #fffefa;
+        --edge: #daddcd;
+        --red: #b8502d;
+        font:
+          16px/1.6 "Microsoft JhengHei",
+          "PingFang TC",
+          system-ui,
+          sans-serif;
+        color: var(--ink);
+        background: #f8f5ea;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      body,
+      h1,
+      h2,
+      p,
+      figure {
+        margin: 0;
+      }
+      body {
+        min-height: 100svh;
+        background:
+          radial-gradient(ellipse at 97% 0, #fbebc6, transparent 44%),
+          radial-gradient(ellipse at 0 0, #dfeee1, transparent 46%),
+          radial-gradient(#244a3620 0.7px, transparent 0.95px) 0 0/15px 15px;
+      }
+      header,
+      main,
+      footer {
+        width: min(1120px, 91%);
+        margin: auto;
+      }
+      header,
+      .brand,
+      .spread,
+      .actions,
+      .nav,
+      .badge,
+      .caption,
+      .tools,
+      .footline,
+      .label,
+      .bar,
+      .albumHead {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      header,
+      .spread,
+      .caption,
+      .bar,
+      .footline,
+      .albumHead {
+        justify-content: space-between;
+      }
+      header {
+        padding: 22px 0;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+      }
+      .brand {
+        line-height: 1.45;
+        font-size: 18px;
+      }
+      small,
+      .quiet,
+      footer {
+        color: var(--quiet);
+        font-size: 14px;
+      }
+      .brand small {
+        font-size: 12px;
+        display: block;
+        letter-spacing: 0.19em;
+      }
+      .date {
+        font:
+          700 14px/1.5 Georgia,
+          serif;
+        letter-spacing: 0.13em;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+        min-height: 44px;
+      }
+      button {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 8px 14px;
+        border-radius: 100px;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #cc742c;
+        outline-offset: 3px;
+      }
+      button:active {
+        transform: scale(0.96);
+      }
+      button svg,
+      .label svg,
+      .privacy svg {
+        height: 20px;
+        width: 20px;
+        flex-shrink: 0;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+      }
+      .primary {
+        background: var(--ink);
+        color: #fffdf1;
+      }
+      .pale {
+        background: var(--paper);
+        border: 1px solid var(--edge);
+      }
+      #cover {
+        min-height: calc(100svh - 168px);
+        padding: 52px 4% 68px;
+        display: grid;
+        grid-template-columns: 1.15fr 1fr;
+        align-items: center;
+        gap: 10%;
+      }
+      .postcard {
+        position: relative;
+        transform: rotate(-5deg);
+        isolation: isolate;
+        margin: 0 2%;
+      }
+      .postcard:before,
+      .paper {
+        background: #fffef8;
+        box-shadow:
+          0 16px 40px #2338291a,
+          0 2px 3px #413d2914;
+        border: 1px solid #143f3612;
+        border-radius: 5px;
+      }
+      .postcard:before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        transform: rotate(11deg) translate(3%, 0);
+        background: #e1ddbf;
+        z-index: -1;
+      }
+      .paper {
+        padding: 4% 4% 5%;
+      }
+      .art {
+        background: linear-gradient(#9fdad7, #f5e5a2);
+        overflow: hidden;
+        aspect-ratio: 5/4;
+      }
+      .art svg {
+        width: 100%;
+        display: block;
+      }
+      .tape {
+        position: absolute;
+        left: 30%;
+        top: -4%;
+        width: 38%;
+        height: 9%;
+        background: repeating-linear-gradient(
+          90deg,
+          #ffcd73c9 0 7px,
+          #f9ba54cc 7px 9px
+        );
+        transform: rotate(3deg);
+        clip-path: polygon(
+          0 0,
+          100% 0,
+          98% 16%,
+          100% 32%,
+          98% 49%,
+          100% 70%,
+          98% 86%,
+          100% 100%,
+          0 100%,
+          2% 83%,
+          0 65%,
+          2% 47%,
+          0 31%,
+          2% 15%
+        );
+      }
+      .caption {
+        margin-top: 5%;
+        font-size: clamp(14px, 1.25vw, 19px);
+        font-weight: 700;
+        letter-spacing: 0.1em;
+      }
+      .seal {
+        position: absolute;
+        width: 24%;
+        aspect-ratio: 1;
+        right: -6%;
+        bottom: -5%;
+        transform: rotate(16deg);
+        border-radius: 50%;
+        background: #fff7df;
+        color: #ad4829;
+        border: 3px double currentColor;
+        outline: 2px dashed currentColor;
+        outline-offset: -7px;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        font:
+          700 clamp(10px, 1vw, 14px)/1.3 Georgia,
+          serif;
+        letter-spacing: 0.05em;
+      }
+      .seal svg {
+        width: 88%;
+        margin: 0 auto 4%;
+        fill: currentColor;
+      }
+      .label {
+        font-size: 14px;
+        color: #955224;
+        font-weight: 800;
+        letter-spacing: 0.14em;
+      }
+      .label:before {
+        content: "";
+        height: 2px;
+        width: 32px;
+        background: #c98040;
+      }
+      h1,
+      h2 {
+        font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif;
+      }
+      h1 {
+        font-size: clamp(36px, 4.8vw, 66px);
+        line-height: 1.24;
+        margin: 12px 0 16px;
+        letter-spacing: 0.025em;
+      }
+      h1 span {
+        position: relative;
+        white-space: nowrap;
+        display: inline-block;
+      }
+      h1 span:after {
+        position: absolute;
+        content: "";
+        left: -2%;
+        width: 105%;
+        height: 8px;
+        bottom: -3px;
+        background: #edaf4c;
+        clip-path: polygon(2% 42%, 45% 0, 100% 54%, 94% 88%, 54% 62%, 0 100%);
+      }
+      .lead {
+        color: var(--quiet);
+        line-height: 1.9;
+        font-size: 17px;
+        max-width: 24em;
+      }
+      form {
+        margin-top: 26px;
+      }
+      label {
+        font-size: 14px;
+        font-weight: bold;
+      }
+      .field {
+        display: flex;
+        background: var(--paper);
+        padding: 6px;
+        border: 1px solid #bbccbc;
+        border-radius: 16px;
+        box-shadow: 0 6px 14px #263e2606;
+        margin-top: 7px;
+      }
+      input {
+        min-width: 0;
+        width: 100%;
+        border: 0;
+        background: none;
+        padding: 0 12px;
+        border-radius: 11px;
+      }
+      .field button {
+        border-radius: 11px;
+        flex: none;
+        padding: 10px 18px;
+      }
+      #msg {
+        font-size: 14px;
+        color: var(--red);
+        margin-top: 7px;
+      }
+      .privacy {
+        display: flex;
+        gap: 6px;
+        align-items: start;
+        font-size: 13px;
+        color: var(--quiet);
+        margin-top: 13px;
+      }
+      .privacy svg {
+        width: 16px;
+        height: 19px;
+      }
+      footer {
+        text-align: center;
+        font-size: 13px;
+        padding: 18px 0 max(28px, env(safe-area-inset-bottom));
+      }
+      #book {
+        padding-bottom: 18px;
+      }
+      .hero {
+        background: linear-gradient(115deg, #123b32, #256052);
+        color: #fff9de;
+        position: relative;
+        isolation: isolate;
+        border-radius: 24px;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 29px 4%;
+        gap: 14px;
+      }
+      .hero .label {
+        color: #ffda89;
+      }
+      .hero h1 {
+        font-size: clamp(32px, 4vw, 51px);
+        margin: 5px 0 8px;
+      }
+      .hero p {
+        font-size: 15px;
+        color: #d4e7d9;
+        letter-spacing: 0.075em;
+      }
+      #playAll {
+        background: var(--gold);
+        color: var(--ink);
+        padding: 12px 19px;
+      }
+      .ridge {
+        position: absolute;
+        z-index: -1;
+        width: 65%;
+        right: 0;
+        bottom: 0;
+        height: 100%;
+        opacity: 0.86;
+      }
+      .tools {
+        justify-content: space-between;
+        padding: 24px 0 14px;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      #mode {
+        display: flex;
+        border-radius: 32px;
+        background: #e2e7d9;
+        padding: 4px;
+      }
+      #mode button {
+        font-size: 15px;
+        min-height: 39px;
+        padding: 6px 18px;
+      }
+      #mode button[aria-pressed="true"] {
+        background: var(--paper);
+        box-shadow: 0 2px 7px #1422181c;
+      }
+      #filters {
+        display: flex;
+        gap: 9px;
+        flex-wrap: wrap;
+      }
+      #filters button {
+        white-space: nowrap;
+        background: var(--paper);
+        border: 1px solid var(--edge);
+        padding: 8px 16px;
+      }
+      #filters button[aria-pressed="true"] {
+        color: white;
+        background: var(--ink);
+        border-color: var(--ink);
+      }
+      #filters small {
+        color: inherit;
+        opacity: 0.8;
+        font: 600 14px Georgia;
+      }
+      .dot {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--dot);
+      }
+      .albumHead {
+        margin: 23px 0 16px;
+        border-top: 1px solid #2447382b;
+        padding: 20px 0 0;
+      }
+      h2 {
+        font-size: 30px;
+        line-height: 1.3;
+      }
+      #note {
+        font-size: 14px;
+        color: var(--quiet);
+        margin-top: 5px;
+      }
+      #gallery {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 19px;
+      }
+      .tile {
+        min-width: 0;
+        position: relative;
+        background: var(--paper);
+        padding: 9px 9px 13px;
+        border-radius: 14px;
+        box-shadow:
+          0 4px 15px #283f2910,
+          0 1px 3px #283f2915;
+        transition: transform 0.24s;
+      }
+      .tile .open {
+        display: block;
+        width: 100%;
+        border-radius: 8px;
+        padding: 0;
+        text-align: left;
+        font-weight: inherit;
+      }
+      .frame {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1.14;
+        background: #e7ebde;
+        overflow: hidden;
+        border-radius: 8px;
+        position: relative;
+      }
+      .frame img {
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        inset: 0;
+        transition: transform 0.45s;
+      }
+      .num {
+        position: absolute;
+        bottom: 8px;
+        left: 9px;
+        color: white;
+        padding: 2px 9px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: bold;
+        background: #0d2927c9;
+      }
+      .footline {
+        margin: 11px 4px 0;
+        gap: 3px;
+      }
+      .footline b {
+        font-size: 17px;
+        line-height: 1.4;
+      }
+      .footline small {
+        font-size: 13px;
+        display: block;
+        margin-top: 3px;
+      }
+      .fav {
+        display: flex;
+        flex: none;
+        min-width: 44px;
+        min-height: 44px;
+        border-radius: 50%;
+        padding: 8px;
+      }
+      .tile .fav {
+        position: absolute;
+        bottom: 13px;
+        right: 7px;
+      }
+      .tile .footline {
+        padding-right: 35px;
+      }
+      .fav[aria-pressed="true"] {
+        color: #c64838;
+        background: #fae6da;
+      }
+      .fav[aria-pressed="true"] svg {
+        fill: currentColor;
+      }
+      .loader {
+        color: #557165;
+        font-size: 13px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 9px;
+      }
+      .loader:before {
+        content: "";
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        border: 2px solid #204a3536;
+        border-top-color: #356856;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      .empty {
+        grid-column: 1/-1;
+        padding: 55px 12px;
+        color: var(--quiet);
+        text-align: center;
+        background: #fffdf6;
+        border-radius: 18px;
+      }
+      dialog {
+        width: 100%;
+        height: 100%;
+        height: 100dvh;
+        max-width: none;
+        max-height: none;
+        border: 0;
+        padding: 0;
+        margin: 0;
+        background: #0b1917;
+        color: white;
+        overscroll-behavior: contain;
+      }
+      dialog[open] {
+        display: grid;
+        grid-template-rows: auto 1fr auto;
+      }
+      body:has(dialog[open]) {
+        overflow: hidden;
+      }
+      dialog::backdrop {
+        background: #0b1917;
+      }
+      .bar {
+        padding: max(9px, env(safe-area-inset-top)) 3% 9px;
+        font-size: 15px;
+        color: #fdf7e3;
+      }
+      .bar button,
+      .nav button {
+        background: #ffffff15;
+        color: white;
+        min-width: 44px;
+        padding: 8px 12px;
+      }
+      #canvas {
+        min-height: 0;
+        position: relative;
+        touch-action: pan-y pinch-zoom;
+        overflow: hidden;
+        display: grid;
+        place-items: center;
+      }
+      #canvas img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        user-select: none;
+        animation: appear 0.3s;
+      }
+      @keyframes appear {
+        from {
+          opacity: 0.6;
+          transform: scale(0.99);
+        }
+      }
+      #canvas .loader {
+        color: #d1dfd7;
+      }
+      #canvas .loader:before {
+        border-color: #ffffff38;
+        border-top-color: var(--gold);
+      }
+      #quality {
+        position: absolute;
+        bottom: 10px;
+        border-radius: 20px;
+        background: #0b1917ae;
+        color: #fff6da;
+        padding: 3px 12px;
+        min-height: 30px;
+        font-weight: 500;
+        font-size: 13px;
+      }
+      #quality:disabled {
+        opacity: 1;
+      }
+      #info {
+        padding: 12px 4% max(18px, env(safe-area-inset-bottom));
+        text-align: center;
+      }
+      #info b {
+        font-size: 19px;
+      }
+      #story {
+        color: #c2d4c9;
+        font-size: 14px;
+        margin: 3px auto 12px;
+      }
+      .nav {
+        justify-content: center;
+        gap: 18px;
+      }
+      .nav svg {
+        width: 23px;
+        height: 23px;
+      }
+      #position {
+        font: 16px Georgia;
+        letter-spacing: 0.08em;
+        color: #f5db9e;
+      }
+      @media (hover: hover) {
+        .tile:hover {
+          transform: translateY(-4px);
+        }
+        .tile:hover .frame img {
+          transform: scale(1.035);
+        }
+        .pale:hover,
+        .primary:hover {
+          background: #296750;
+          color: white;
+        }
+        .nav button:hover {
+          background: #ffffff36;
+        }
+        .fav:hover {
+          background: #fce8da;
+          color: #c64838;
+        }
+      }
+      @media (max-width: 970px) {
+        #gallery {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        #cover {
+          padding: 35px 1% 62px;
+          gap: 8%;
+          grid-template-columns: 1fr 1.1fr;
+        }
+        .hero {
+          padding: 25px 4%;
+        }
+      }
+      @media (max-width: 730px) {
+        header {
+          padding: 14px 0;
+        }
+        .brand {
+          font-size: 16px;
+          gap: 8px;
+        }
+        .brand img {
+          width: 37px;
+        }
+        .brand small {
+          font-size: 11px;
+        }
+        .date {
+          font-size: 12px;
+        }
+        #cover {
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          min-height: calc(100svh - 139px);
+          padding: 22px 1% 12px;
+          gap: 36px;
+        }
+        .postcard {
+          width: min(68%, 275px);
+        }
+        .caption {
+          font-size: 12px;
+        }
+        .seal {
+          font-size: 9px;
+        }
+        #intro {
+          width: min(100%, 410px);
+        }
+        .label {
+          font-size: 12px;
+        }
+        h1 {
+          margin: 6px 0 13px;
+          font-size: clamp(31px, 9vw, 44px);
+        }
+        .lead {
+          font-size: 15px;
+          line-height: 1.7;
+        }
+        form {
+          margin-top: 17px;
+        }
+        .field button {
+          font-size: 15px;
+          padding: 9px 13px;
+        }
+        footer {
+          font-size: 12px;
+        }
+        header,
+        main,
+        footer {
+          width: 92%;
+        }
+        #gallery {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 12px;
+        }
+        .tile {
+          padding: 6px 6px 10px;
+          border-radius: 12px;
+        }
+        .tile .fav {
+          right: 1px;
+          bottom: 6px;
+        }
+        .tile .footline {
+          padding-right: 33px;
+        }
+        .footline {
+          margin: 9px 3px 0;
+        }
+        .footline b {
+          font-size: 15px;
+        }
+        .footline small {
+          font-size: 12px;
+        }
+        .hero {
+          border-radius: 19px;
+          padding: 21px 18px;
+          align-items: flex-start;
+          flex-direction: column;
+          gap: 11px;
+        }
+        .hero h1 {
+          font-size: 32px;
+        }
+        .hero p {
+          font-size: 13px;
+        }
+        #playAll {
+          font-size: 14px;
+          min-height: 40px;
+          padding: 7px 14px;
+        }
+        .ridge {
+          width: 62%;
+          height: 62%;
+          mask-image:linear-gradient(90deg,transparent,#000 44%);
+        }
+        #mode {
+          width: 100%;
+        }
+        #mode button {
+          flex: 1;
+          font-size: 14px;
+          padding: 7px 2px;
+        }
+        .tools {
+          padding: 16px 0 12px;
+        }
+        .tools small {
+          display: none;
+        }
+        #filters {
+          gap: 6px;
+        }
+        #filters button {
+          font-size: 14px;
+          padding: 7px 11px;
+          gap: 6px;
+          min-height: 42px;
+        }
+        .albumHead {
+          padding: 14px 0 0;
+          margin: 15px 0 12px;
+          gap: 5px;
+        }
+        h2 {
+          font-size: 23px;
+        }
+        #note {
+          font-size: 13px;
+        }
+        #play {
+          font-size: 13px;
+          padding: 7px 12px;
+          flex: none;
+        }
+        .bar {
+          font-size: 14px;
+        }
+        .actions {
+          gap: 7px;
+        }
+        .bar button {
+          font-size: 14px;
+        }
+        #story {
+          font-size: 13px;
+        }
+        #info b {
+          font-size: 17px;
+        }
+        .nav {
+          gap: 13px;
+        }
+      }
+      @media (max-width: 365px) {
+        .footline b {
+          font-size: 14px;
+        }
+        #filters button {
+          padding: 6px 9px;
+        }
+        #gallery {
+          gap: 8px;
+        }
+        .tile .footline {
+          padding-right: 28px;
+        }
+        .tile .fav {
+          right: -2px;
+        }
+        .field button {
+          padding: 7px 10px;
+        }
+        .seal {
+          font-size: 8px;
+        }
+      }
+      @media (max-height: 500px) and (orientation: landscape) {
+        #info {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 5px 3%;
+        }
+        #story {
+          display: none;
+        }
+        .bar {
+          padding: 3px 3%;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <symbol id="heart" viewBox="0 0 24 24">
+          <path
+            d="M20.4 5.5a5.5 5.5 0 0 0-7.8 0l-.6.7-.7-.7a5.5 5.5 0 1 0-7.8 7.8L12 21l8.4-7.7a5.5 5.5 0 0 0 0-7.8Z"
+          />
+        </symbol>
+        <symbol id="arrow" viewBox="0 0 24 24">
+          <path d="M4 12h16m-7-7 7 7-7 7" />
+        </symbol>
+        <symbol id="start" viewBox="0 0 24 24">
+          <path d="M7 4v16l13-8Z" fill="currentColor" />
+        </symbol>
+        <symbol id="pause" viewBox="0 0 24 24">
+          <path d="M8 5v14m8-14v14" stroke-width="4" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="brand">
+        <img src="icon.svg" alt="" width="44" />
+        <div><small>新竹慈少班</small>冒險探索島</div>
+      </div>
+      <span class="date">2026 . 12 . 27</span
+      ><button id="exit" class="pale" hidden>登出</button>
+    </header>
+    <main>
+      <section id="cover">
+        <figure class="postcard" aria-hidden="true">
+          <div class="paper">
+            <div class="art"></div>
+            <div class="caption">新竹・北埔　麻布山林</div>
+          </div>
+          <div class="tape"></div>
+          <div class="seal">
+            <svg viewBox="0 0 72 36">
+              <circle cx="54" cy="8" r="6" />
+              <path d="M1 34 24 2 41 25 49 14 70 34H48L24 9 7 34Z" /></svg
+            >12·27
+          </div>
+        </figure>
+        <div id="intro">
+          <div class="label">麻布山林 ・ 新竹慈少班</div>
+          <h1>山林<span>回憶相冊</span></h1>
+          <p class="lead">
+            還記得大家怎麼排出風向箭頭嗎？<br />翻開相冊，看看那天的我們，也看看別隊的冒險。
+          </p>
+          <form id="login">
+            <label for="code">相冊共用登入碼</label>
+            <div class="field">
+              <input
+                id="code"
+                type="password"
+                placeholder="請輸入登入碼"
+                required
+                maxlength="50"
+                autocapitalize="none"
+                spellcheck="false"
+                autocomplete="current-password"
+              /><button class="primary" id="enter">
+                翻開相冊 <svg><use href="#arrow" /></svg>
+              </button>
+            </div>
+            <p id="msg" role="status"></p>
+          </form>
+          <p class="privacy">
+            <svg viewBox="0 0 24 24">
+              <rect x="5" y="10" width="14" height="11" rx="3" />
+              <path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2" /></svg
+            >限本次活動夥伴翻閱。請勿轉傳登入碼或公開照片。
+          </p>
+        </div>
+      </section>
+      <section id="book" hidden>
+        <div class="hero">
+          <div>
+            <div class="label">麻布山林　/　2026 . 12 . 27</div>
+            <h1>山林回憶相冊</h1>
+            <p id="total"></p>
+          </div>
+          <svg
+            class="ridge"
+            viewBox="0 0 650 200"
+            preserveAspectRatio="xMidYMax slice"
+            aria-hidden="true"
+          >
+            <circle cx="455" cy="106" r="74" fill="#ffdb87" />
+            <path
+              fill="#71987b"
+              d="M0 211 199 112 250 137 360 61 486 141 552 92 650 135V210"
+            />
+            <path
+              fill="#3c826c"
+              d="M0 203 130 137 242 182 422 119 517 160 650 70V208"
+            />
+            <path fill="#0f443d" d="M0 203Q211 133 316 175T650 127V212" />
+            <g id="trees" fill="#103e37"></g>
+            <path
+              d="M252 46q11-6 20 5 5-12 18-11m5-16q9-3 13 4 5-9 13-8"
+              fill="none"
+              stroke="#fee9b1"
+              stroke-width="3"
+              stroke-linecap="round"
+            />
+          </svg>
+          <button id="playAll">
+            <svg><use href="#start" /></svg>播放全部
+          </button>
+        </div>
+        <div class="tools">
+          <div id="mode" aria-label="相冊分類">
+            <button data-mode="team">依小隊</button
+            ><button data-mode="station">依關卡</button
+            ><button data-mode="liked">
+              <svg><use href="#heart" /></svg>收藏
+            </button>
+          </div>
+          <small>點照片放大，左右滑動翻頁</small>
+        </div>
+        <nav id="filters" aria-label="選擇小隊或關卡"></nav>
+        <div class="albumHead">
+          <div>
+            <h2 id="heading"></h2>
+            <p id="note"></p>
+          </div>
+          <button id="play" class="pale">
+            <svg><use href="#start" /></svg>播放這輯
+          </button>
+        </div>
+        <div id="gallery"></div>
+      </section>
+    </main>
+    <footer>新竹慈少班特別企劃　・　麻布山林冒險探索島</footer>
+    <dialog id="viewer" aria-label="放大翻閱照片">
+      <div class="bar">
+        <button id="back">
+          <svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></svg
+          >相冊</button
+        ><span id="position"></span><button id="auto"></button>
+      </div>
+      <div id="canvas">
+        <div id="loading" class="loader">讀取照片中</div>
+        <img alt="" id="photo" hidden /><button id="quality" hidden></button>
+      </div>
+      <div id="info">
+        <div aria-live="polite">
+          <b id="caption"></b>
+          <p id="story"></p>
+        </div>
+        <div class="nav">
+          <button id="prev" aria-label="上一張">
+            <svg style="transform: rotate(180deg)">
+              <use href="#arrow" />
+            </svg></button
+          ><button class="fav" id="love" aria-label="收藏這張照片">
+            <svg><use href="#heart" /></svg></button
+          ><button id="next" aria-label="下一張">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <script src="config.js"></script>
+    <script src="landscape.js"></script>
+    <script>
+      const $ = (s) => document.querySelector(s),
+        all = (s) => [...document.querySelectorAll(s)];
+      const places = {
+        tung: ["桐花平台", "找到腳踏車雕像，一起比個讚！"],
+        s7: ["生態池", "在池畔觀察生態，也把大家的愛心留在鏡頭裡。"],
+        s2: ["迎風草原", "全隊排成一支箭頭，指向風吹來的方向。"],
+        s3: ["米拉草原", "和草地上的石雕一起入鏡。"],
+        s5: ["童趣園地", "用雙手，讓一座冒險島在沙地上成形。"],
+        h1: ["環山步道入口", "敲響鐘聲，一起踏上山林步道。"],
+        h2: ["環山步道中段", "低下頭，尋找蕨類與苔蘚的小世界。"],
+      };
+      const colors = [
+        "#e17748",
+        "#d7a441",
+        "#55a092",
+        "#9c94cf",
+        "#91ac58",
+        "#7db2d6",
+        "#d38f94",
+      ];
+      const viewer = $("#viewer"),
+        photo = $("#photo"),
+        gallery = $("#gallery"),
+        filters = $("#filters");
+      const escapeText = (x) =>
+        String(x)
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;")
+          .replaceAll('"', "&quot;");
+      const pad = (n) => String(n).padStart(2, "0"),
+        symbol = (name) =>
+          `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
+      const time = (s) =>
+        new Date(s).toLocaleTimeString("zh-TW", {
+          timeZone: "Asia/Taipei",
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        });
+      $("#trees").innerHTML = Array.from(
+        { length: 30 },
+        (_, i) =>
+          `<path transform="translate(${125 + i * 19} ${194 - 20 * Math.cos(i / 5)}) scale(${0.35 + 0.46 * Math.abs(Math.sin(i * 2))})" d="M0-103 14-70 8-72 23-43 14-46 30-9 4-14 4 11-4 11-4-14-30-9-14-46-23-43-8-72-14-70Z"/>`,
+      ).join("");
+      let token = "",
+        names = {},
+        photos = [],
+        teams = [],
+        mode = "team",
+        choice,
+        visible = [],
+        slides = [],
+        index = 0,
+        play = false,
+        timer,
+        generation = 0;
+      const previews = new Map(),
+        large = new Map(),
+        failed = new Set(),
+        sessionKey = "island-album-1227",
+        likeKey = "island-hearts-1227";
+      let liked = new Set();
+      try {
+        liked = new Set(JSON.parse(localStorage.getItem(likeKey) || "[]"));
+        token = sessionStorage.getItem(sessionKey) || "";
+      } catch {}
+      const post = async (request) => {
+        const active = token;
+        const r = await fetch(API_URL, {
+          method: "POST",
+          cache: "no-store",
+          referrerPolicy: "no-referrer",
+          body: JSON.stringify({ ...request, token }),
+          signal: AbortSignal.timeout?.(45000),
+        });
+        if (!r.ok) throw Error();
+        const d = await r.json();
+        if (!d.ok) {
+          if (d.expired && active && active === token)
+            clearAlbum("登入已逾時，請重新輸入相冊碼。");
+          throw Object.assign(Error(), {
+            reason: d.expired ? "登入已逾時，請重新輸入相冊碼。" : d.error,
+          });
+        }
+        return d;
+      };
+      let idle;
+      function renew(){
+        clearTimeout(idle);
+        if(token)idle=setTimeout(()=>clearAlbum("已閒置 30 分鐘，請重新登入。"),1800000)
+      }
+      for(const event of ["pointerdown","keydown","scroll"])document.addEventListener(event,renew,{passive:true});
+      function clearAlbum(message = "") {
+        clearTimeout(idle);
+        token = "";
+        try {
+          sessionStorage.removeItem(sessionKey);
+        } catch {}
+        generation++;
+        stop();
+        if (viewer.open) viewer.close();
+        if (history.state?.photoOpen)
+          history.replaceState(null, "", location.href);
+        photo.removeAttribute("src");
+        previews.clear();
+        large.clear();
+        failed.clear();
+        gallery.replaceChildren();
+        filters.replaceChildren();
+        slides = [];
+        visible = [];
+        photos = [];
+        teams = [];
+        names = {};
+        $("#exit").hidden = $("#book").hidden = true;
+        $(".date").hidden = $("#cover").hidden = false;
+        $("#msg").textContent = message;
+        window.scrollTo(0, 0);
+      }
+      $("#exit").onclick = () => {
+        post({ action: "memoryExit" }).catch(() => {});
+        clearAlbum();
+      };
+      async function login(e) {
+        e?.preventDefault();
+        if ($("#enter").disabled) return;
+        $("#enter").disabled = true;
+        $("#msg").textContent = "正在翻開相冊…";
+        try {
+          const d = await post({
+            action: "memory",
+            code: $("#code").value.trim(),
+          });
+          token = d.token;
+          renew();
+          try {
+            sessionStorage.setItem(sessionKey, token);
+          } catch {}
+          teams = d.teams;
+          names = Object.fromEntries(teams);
+          photos = d.photos.sort(
+            (a, b) => a.time.localeCompare(b.time) || a.id - b.id,
+          );
+          $("#code").value = "";
+          $("#msg").textContent = "";
+          $("#cover").hidden = $(".date").hidden = true;
+          $("#exit").hidden = $("#book").hidden = false;
+          $("#total").textContent =
+            teams.length +
+            " 支小隊　·　" +
+            new Set(photos.map((p) => p.station)).size +
+            " 個關卡　·　" +
+            photos.length +
+            " 張照片";
+          switchMode("team");
+          window.scrollTo(0, 0);
+        } catch (e) {
+          $("#msg").textContent = e.reason || "連線暫時中斷，請再試一次。";
+        } finally {
+          $("#enter").disabled = false;
+        }
+      }
+      $("#login").onsubmit = login;
+      function switchMode(value) {
+        mode = value;
+        all("#mode button").forEach((b) =>
+          b.setAttribute("aria-pressed", b.dataset.mode === mode),
+        );
+        const groups =
+          mode === "team"
+            ? teams
+            : mode === "station"
+              ? Object.entries(places).map(([id, v]) => [id, v[0]])
+              : [];
+        filters.innerHTML = groups
+          .map(
+            ([id, name], i) =>
+              `<button data-group="${escapeText(id)}"><span class="dot" style="--dot:${colors[i % colors.length]}"></span>${escapeText(name)}<small>${photos.filter((p) => p[mode] === id).length}</small></button>`,
+          )
+          .join("");
+        filters.hidden = !groups.length;
+        selectGroup(groups[0]?.[0]);
+      }
+      $("#mode").onclick = (e) => {
+        const b = e.target.closest("[data-mode]");
+        if (b) switchMode(b.dataset.mode);
+      };
+      filters.onclick = (e) => {
+        const b = e.target.closest("[data-group]");
+        if (b) selectGroup(b.dataset.group);
+      };
+      function selectGroup(id) {
+        choice = id;
+        all("#filters button").forEach((b) =>
+          b.setAttribute("aria-pressed", b.dataset.group === id),
+        );
+        visible = photos.filter((p) =>
+          mode === "liked" ? liked.has(p.id) : p[mode] === id,
+        );
+        if (mode === "station")
+          visible.sort((a, b) => a.team.localeCompare(b.team));
+        $("#heading").textContent =
+          mode === "team"
+            ? names[id]
+            : mode === "station"
+              ? places[id][0]
+              : "我的收藏";
+        $("#note").textContent =
+          visible.length +
+          " 張　·　" +
+          (mode === "team"
+            ? new Set(visible.map((p) => p.station)).size +
+              " 個關卡，依上傳時間排列"
+            : mode === "station"
+              ? "一起看看各隊的挑戰"
+              : "只記在這台裝置的瀏覽器");
+        $("#play").hidden = !visible.length;
+        gallery.innerHTML =
+          visible
+            .map((p, i) => {
+              const place = places[p.station][0],
+                name = names[p.team],
+                title = mode === "team" ? place : name;
+              const related = visible.filter(
+                (v) => v.team === p.team && v.station === p.station,
+              );
+              return `<article class="tile" data-id="${p.id}"><button class="open" data-index="${i}" aria-label="放大 ${escapeText(name)}・${place} 第 ${i + 1} 張">
+ <span class="frame"><span class="loader">讀取中</span>${related.length > 1 ? `<span class="num">${related.indexOf(p) + 1} / ${related.length}</span>` : ""}</span>
+ <span class="footline"><span><b>${escapeText(title)}</b><small>${mode === "liked" ? place : "上傳 " + time(p.time)}</small></span></span></button><button class="fav" aria-pressed="${liked.has(p.id)}" aria-label="收藏 ${escapeText(name)}・${place}">${symbol("heart")}</button></article>`;
+            })
+            .join("") ||
+          '<div class="empty">點照片旁的愛心，收藏喜歡的瞬間。</div>';
+        paintTiles();
+        loadPreviews();
+      }
+      function paintTiles() {
+        for (const node of all(".tile")) {
+          const id = +node.dataset.id,
+            box = node.querySelector(".frame");
+          const src = previews.get(id) || large.get(id);
+          if (src && !box.querySelector("img")) {
+            const img = new Image();
+            img.alt = "";
+            img.src = src;
+            box.querySelector(".loader")?.remove();
+            box.prepend(img);
+          } else if (!src && failed.has(id)) {
+            const loader = box.querySelector(".loader");
+            if (loader) loader.textContent = "點開看大圖";
+          }
+        }
+      }
+      const waiting = new Set();
+      let fetching = 0;
+      function loadPreviews() {
+        if (!token || fetching >= 2) return;
+        const ids = visible
+          .map((p) => p.id)
+          .filter(
+            (id) => !waiting.has(id) && !previews.has(id) && !failed.has(id),
+          )
+          .slice(0, 4);
+        if (!ids.length) return;
+        const current = token;
+        fetching++;
+        ids.forEach((id) => waiting.add(id));
+        post({ action: "memoryImage", ids })
+          .then((d) => {
+            if (current !== token) return;
+            ids.forEach((id, i) => {
+              if (d.images[i]) previews.set(id, d.images[i]);
+              else failed.add(id);
+            });
+            if (viewer.open && ids.includes(slides[index]?.id) && photo.hidden)
+              showSource(previews.get(slides[index].id));
+          })
+          .catch(() => {
+            if (current === token) ids.forEach((id) => failed.add(id));
+          })
+          .finally(() => {
+            ids.forEach((id) => waiting.delete(id));
+            fetching--;
+            paintTiles();
+            loadPreviews();
+          });
+        loadPreviews();
+      }
+      function like(id) {
+        if (liked.has(id)) liked.delete(id);
+        else liked.add(id);
+        try {
+          localStorage.setItem(likeKey, JSON.stringify([...liked]));
+        } catch {}
+        $("#love").setAttribute("aria-pressed", liked.has(id));
+        if (mode === "liked") selectGroup(choice);
+        else
+          gallery
+            .querySelector(`[data-id="${id}"] .fav`)
+            ?.setAttribute("aria-pressed", liked.has(id));
+      }
+      gallery.onclick = (e) => {
+        const tile = e.target.closest(".tile");
+        if (!tile) return;
+        if (e.target.closest(".fav")) like(Number(tile.dataset.id));
+        else
+          openSlide(
+            visible,
+            Number(tile.querySelector(".open").dataset.index),
+            false,
+          );
+      };
+      const ongoing = new Map();
+      function getLarge(id) {
+        if (large.has(id)) return Promise.resolve(large.get(id));
+        if (ongoing.has(id)) return ongoing.get(id);
+        const current = token;
+        const request = post({ action: "memoryImage", ids: [id], full: true })
+          .then((d) => {
+            const src = d.images[0];
+            if (!src || current !== token) return null;
+            large.set(id, src);
+            if (large.size > 6) large.delete(large.keys().next().value);
+            return src;
+          })
+          .catch(() => null)
+          .finally(() => ongoing.delete(id));
+        ongoing.set(id, request);
+        return request;
+      }
+      function showSource(src) {
+        if (!src) return;
+        photo.src = src;
+        photo.hidden = false;
+        $("#loading").hidden = true;
+      }
+      function openSlide(list, i, auto) {
+        if (!list.length) return;
+        slides = [...list];
+        index = i;
+        play = auto;
+        history.pushState({ photoOpen: true }, "", location.href);
+        viewer.showModal();
+        display();
+      }
+      function controls() {
+        $("#auto").innerHTML = play
+          ? symbol("pause") + "暫停"
+          : symbol("start") + "播放";
+        $("#prev").hidden =
+          $("#next").hidden =
+          $("#auto").hidden =
+            slides.length < 2;
+      }
+      function stop() {
+        play = false;
+        clearTimeout(timer);
+        controls();
+      }
+      function step(by, manual = true) {
+        if (!viewer.open) return;
+        if (manual) stop();
+        index = (index + by + slides.length) % slides.length;
+        display();
+      }
+      function schedule() {
+        clearTimeout(timer);
+        if (play && slides.length > 1 && !document.hidden)
+          timer = setTimeout(() => step(1, false), 4800);
+      }
+      async function display() {
+        clearTimeout(timer);
+        const version = ++generation,
+          p = slides[index];
+        controls();
+        $("#position").textContent =
+          pad(index + 1) + " / " + pad(slides.length);
+        $("#love").setAttribute("aria-pressed", liked.has(p.id));
+        $("#caption").textContent =
+          names[p.team] + "　·　" + places[p.station][0];
+        $("#story").textContent = places[p.station][1];
+        photo.hidden = true;
+        photo.removeAttribute("src");
+        photo.alt = names[p.team] + "的" + places[p.station][0] + "任務照片";
+        $("#loading").hidden = false;
+        $("#loading").textContent = "讀取照片中";
+        showSource(large.get(p.id) || previews.get(p.id));
+        const q = $("#quality");
+        q.hidden = large.has(p.id);
+        q.disabled = true;
+        q.textContent = "載入大圖中…";
+        const src = await getLarge(p.id);
+        if (generation !== version || !viewer.open) return;
+        if (src) {
+          showSource(src);
+          q.hidden = true;
+          paintTiles();
+        } else {
+          q.disabled = false;
+          q.textContent = "重新載入大圖";
+          if (photo.hidden) {
+            $("#loading").textContent = "照片暫時無法讀取";
+          }
+        }
+        if (
+          slides.length > 1 &&
+          ongoing.size < 2 &&
+          !navigator.connection?.saveData
+        )
+          getLarge(slides[(index + 1) % slides.length].id);
+        schedule();
+      }
+      $("#play").onclick = () => openSlide(visible, 0, true);
+      $("#playAll").onclick = () =>
+        openSlide(
+          teams.flatMap(([id]) => photos.filter((p) => p.team === id)),
+          0,
+          true,
+        );
+      $("#quality").onclick = display;
+      $("#auto").onclick = () => {
+        if (play) stop();
+        else {
+          play = true;
+          controls();
+          if (!photo.hidden) schedule();
+        }
+      };
+      $("#love").onclick = () => like(slides[index].id);
+      $("#prev").onclick = () => step(-1);
+      $("#next").onclick = () => step(1);
+      function closeSlide() {
+        if (history.state?.photoOpen) history.back();
+        else viewer.close();
+      }
+      $("#back").onclick = closeSlide;
+      viewer.oncancel = (e) => {
+        e.preventDefault();
+        closeSlide();
+      };
+      viewer.onclose = () => {
+        generation++;
+        stop();
+        photo.removeAttribute("src");
+        slides = [];
+      };
+      window.onpopstate = () => {
+        if (viewer.open) viewer.close();
+      };
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted && token) location.reload();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) clearTimeout(timer);
+        else if (viewer.open) schedule();
+      });
+      viewer.onkeydown = (e) => {
+        if (e.key === "ArrowLeft") step(-1);
+        if (e.key === "ArrowRight") step(1);
+      };
+      let finger;
+      $("#canvas").ontouchstart = (e) => {
+        finger = e.touches.length === 1 ? e.touches[0] : null;
+      };
+      $("#canvas").ontouchend = (e) => {
+        if (!finger || e.touches.length || window.visualViewport?.scale > 1.01)
+          return;
+        const dx = e.changedTouches[0].clientX - finger.clientX,
+          dy = e.changedTouches[0].clientY - finger.clientY;
+        finger = null;
+        if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.4)
+          step(dx < 0 ? 1 : -1);
+      };
+      if (token) login();
+    </script>
+  </body>
+</html>
